@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The 7 Fundamentals of Project Monitoring — Interactive Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0d0f14; --surface:#141720; --elevated:#1c2030;
+  --accent:#0284c7; --accent-rgb:2,132,199;
+  --accent2:#8b5cf6; --accent2-rgb:139,92,246;
+  --accent3:#d97706; --accent3-rgb:217,119,6;
+  --green:#0f766e; --green-rgb:15,118,110;
+  --text:#e7e9ee; --text-muted:#9aa1b1; --border:rgba(255,255,255,0.08);
+  --font-display:'Sora',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'JetBrains Mono',monospace;
+  --sb-width:280px; --quad-arrow-gap:14px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg); color:var(--text); font-family:var(--font-body);
+  font-size:16px; line-height:1.7; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{font-family:var(--font-display); color:#fff;}
+p{color:var(--text); max-width:70ch;}
+a{color:var(--accent3);}
+.section-label{font-family:var(--font-mono); color:var(--accent2); font-size:11px; letter-spacing:0.12em; text-transform:uppercase; display:block; margin-bottom:10px;}
+.section-inner{max-width:760px; margin:0 auto; padding:0 24px;}
+section{padding:64px 0; border-bottom:1px solid var(--border);}
+h2{font-size:clamp(1.7rem,4vw,2.3rem); margin-bottom:18px;}
+.section-intro{font-size:1.05rem; color:var(--text-muted); margin-bottom:24px;}
+
+/* ============ READING BAR ============ */
+#reading-bar{position:fixed; top:0; left:0; right:0; height:4px; z-index:999; background:transparent; pointer-events:none;}
+#reading-bar-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3)); background-size:200% 100%; animation:bar-shimmer 3s linear infinite; transition:width .15s ease-out; border-radius:0 2px 2px 0; box-shadow:0 0 8px var(--accent);}
+@keyframes bar-shimmer{0%{background-position:0% 0%;}100%{background-position:200% 0%;}}
+
+/* ============ SIDEBAR ============ */
+#sidebar{position:fixed; top:0; left:0; width:var(--sb-width); height:100vh; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:200; transition:transform .3s cubic-bezier(.4,0,.2,1); overflow:hidden;}
+.sb-header{padding:22px 20px 16px; border-bottom:1px solid var(--border); flex-shrink:0;}
+.sb-symbol{font-size:26px;}
+.sb-title{font-family:var(--font-display); font-weight:700; font-size:15px; line-height:1.3; margin:8px 0 4px;}
+.sb-subtitle{font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.1em;}
+.sb-cross{display:none; position:absolute; top:16px; right:16px; background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer; min-width:44px; min-height:44px;}
+.sb-progress{padding:14px 20px; border-bottom:1px solid var(--border); flex-shrink:0;}
+.sb-progress-label{display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.06em;}
+#sb-progress-pct{color:var(--accent3);}
+.sb-progress-track{height:3px; background:var(--border); border-radius:2px; overflow:hidden;}
+#sb-progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .2s;}
+#sb-nav{flex:1; overflow-y:auto; padding:10px 0;}
+.sb-group-label{font-family:var(--font-mono); font-size:9.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.1em; padding:14px 20px 6px;}
+.sb-link{display:flex; align-items:center; gap:10px; padding:10px 20px 10px 18px; color:var(--text-muted); text-decoration:none; font-size:13.5px; border-left:3px solid transparent; transition:all .18s; cursor:pointer;}
+.sb-link:hover{color:var(--text); background:rgba(var(--accent-rgb),.05); border-left-color:var(--text-muted);}
+.sb-link.active{color:var(--accent3); border-left-color:var(--accent3); background:rgba(var(--accent3-rgb),.1); font-weight:700;}
+.sb-icon{width:16px; text-align:center;}
+.sb-link-text{flex:1;}
+.sb-section-num{font-family:var(--font-mono); font-size:9px; opacity:.5;}
+.sb-time{font-family:var(--font-mono); font-size:9px; color:var(--text-muted); margin-left:6px; opacity:.6; white-space:nowrap;}
+.sb-footer{padding:14px 20px; border-top:1px solid var(--border); font-size:10px; color:var(--text-muted); flex-shrink:0;}
+#sb-overlay{display:block; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:199; opacity:0; transition:opacity .3s; pointer-events:none;}
+#sb-overlay.visible{opacity:1; pointer-events:auto;}
+
+/* ============ TOPBAR ============ */
+#topbar{position:fixed; top:4px; left:var(--sb-width); right:0; height:56px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 20px; z-index:90; gap:10px;}
+#menu-btn{display:none; background:none; border:none; color:var(--text); font-size:20px; cursor:pointer; min-width:44px; min-height:44px;}
+#topbar-title{font-family:var(--font-mono); font-size:12px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:34vw;}
+.topbar-actions{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+.topbar-icon-btn{display:flex; align-items:center; gap:6px; background:rgba(var(--accent-rgb),.08); border:1px solid rgba(var(--accent-rgb),.25); border-radius:20px; padding:6px 14px; font-family:var(--font-mono); font-size:11px; color:var(--accent3); cursor:pointer; transition:background .15s,border-color .15s; min-height:32px;}
+.topbar-icon-btn:hover{background:rgba(var(--accent-rgb),.16);}
+.topbar-icon-btn.speaking{animation:listen-pulse 1.6s ease-in-out infinite;}
+@keyframes listen-pulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.35);}50%{box-shadow:0 0 0 6px rgba(var(--accent-rgb),0);}}
+#search-wrap{position:relative;}
+#search-input{background:var(--elevated); border:1px solid var(--border); border-radius:20px; padding:8px 34px 8px 14px; color:var(--text); font-size:12.5px; width:150px; font-family:var(--font-body);}
+#search-input:focus{outline:none; border-color:var(--accent);}
+.search-icon{position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:12px; pointer-events:none; opacity:.6;}
+#search-results{position:absolute; top:110%; right:0; width:260px; background:var(--elevated); border:1px solid var(--border); border-radius:10px; max-height:320px; overflow-y:auto; display:none; z-index:120; box-shadow:0 8px 30px rgba(0,0,0,.5);}
+#search-results.visible{display:block;}
+.search-result{padding:10px 14px; font-size:13px; color:var(--text); cursor:pointer; border-bottom:1px solid var(--border);}
+.search-result:last-child{border-bottom:none;}
+.search-result:hover, .search-result.active-result{background:rgba(var(--accent-rgb),.12); color:var(--accent3);}
+.search-result-kw{font-size:10px; color:var(--text-muted); font-family:var(--font-mono);}
+
+/* ============ PILL / BACK TO TOP ============ */
+#reading-pill{position:fixed; bottom:80px; right:28px; background:var(--surface); border:1px solid rgba(var(--accent-rgb),.3); border-radius:28px; padding:8px 16px 8px 10px; display:flex; align-items:center; gap:10px; z-index:150; box-shadow:0 4px 24px rgba(0,0,0,.4); opacity:0; transform:translateY(10px); transition:opacity .3s,transform .3s; pointer-events:none; min-width:180px;}
+#reading-pill.visible{opacity:1; transform:translateY(0);}
+#pill-ring{width:36px; height:36px; flex-shrink:0; position:relative;}
+#pill-ring svg{width:36px; height:36px; transform:rotate(-90deg);}
+.ring-track{fill:none; stroke:var(--border); stroke-width:3;}
+.ring-fill{fill:none; stroke:var(--accent3); stroke-width:3; stroke-linecap:round; stroke-dasharray:100 100; stroke-dashoffset:100; transition:stroke-dashoffset .4s ease;}
+#pill-pct{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; color:var(--accent3); font-family:var(--font-mono);}
+#pill-section{font-size:11px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px;}
+#pill-label{font-size:9.5px; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin-top:1px; font-family:var(--font-mono);}
+#back-to-top{position:fixed; bottom:24px; right:28px; width:44px; height:44px; border-radius:50%; background:var(--accent3); color:#fff; border:none; font-size:18px; cursor:pointer; z-index:150; opacity:0; pointer-events:none; transition:opacity .3s; box-shadow:0 4px 14px rgba(0,0,0,.4);}
+#back-to-top.visible{opacity:1; pointer-events:auto;}
+@media (max-width:500px){ #reading-pill{right:auto; left:14px;} #back-to-top{right:14px;} }
+
+/* ============ HERO ============ */
+.hero{position:relative; padding:64px 0 56px; text-align:center; overflow:hidden; margin-left:var(--sb-width);}
+.hero::before{content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 0%,rgba(var(--accent-rgb),.14) 0%,transparent 70%); pointer-events:none;}
+.hero::after{content:''; position:absolute; inset:0; background-image:radial-gradient(circle,rgba(255,255,255,.025) 1px,transparent 1px); background-size:24px 24px; pointer-events:none;}
+.hero-eyebrow{font-family:var(--font-mono); color:var(--accent2); font-size:11px; letter-spacing:.15em; text-transform:uppercase; position:relative;}
+.hero h1{font-size:clamp(2.1rem,5.5vw,3.2rem); margin:16px auto 14px; max-width:720px; text-shadow:0 0 60px rgba(var(--accent-rgb),.35); position:relative;}
+.hero-tagline{font-style:italic; color:var(--text-muted); font-size:1.1rem; max-width:560px; margin:0 auto; position:relative;}
+.hero-meta{margin:16px 0 20px; display:flex; justify-content:center; gap:12px; position:relative;}
+.read-time-pill{font-family:var(--font-mono); font-size:11px; color:var(--accent3); background:rgba(var(--accent3-rgb),.1); border:1px solid rgba(var(--accent3-rgb),.3); border-radius:20px; padding:4px 14px; letter-spacing:.08em; text-transform:uppercase;}
+.hero-intro{max-width:560px; margin:0 auto; color:var(--text-muted); position:relative;}
+@media (max-width:860px){ .hero{margin-left:0;} }
+
+/* ============ MAIN LAYOUT ============ */
+#main{margin-left:var(--sb-width); padding-top:64px;}
+@media (max-width:860px){ #main{margin-left:0;} }
+
+/* ============ PULL QUOTE / STAT CARD ============ */
+.pull-quote{border-left:4px solid var(--accent3); background:rgba(var(--accent3-rgb),.06); padding:18px 22px; margin:24px 0; border-radius:0 10px 10px 0; font-family:var(--font-display); font-size:1.15rem; font-weight:600; color:#fff;}
+.stat-card{display:flex; align-items:center; gap:16px; background:var(--elevated); border:1px solid var(--border); border-radius:12px; padding:18px 22px; margin:24px 0;}
+.stat-card-num{font-family:var(--font-display); font-size:2rem; font-weight:800; color:var(--accent3); flex-shrink:0;}
+.stat-card-text{color:var(--text-muted); font-size:.95rem;}
+.misconception{background:rgba(var(--accent2-rgb),.08); border:1px solid rgba(var(--accent2-rgb),.25); border-radius:10px; padding:16px 20px; margin:24px 0;}
+.misconception-label{font-family:var(--font-mono); font-size:10px; color:var(--accent2); text-transform:uppercase; letter-spacing:.08em; display:block; margin-bottom:6px;}
+
+/* ============ SECTION-CLOSING QUOTE ============ */
+.section-quote{position:relative; margin:32px 0 8px; padding:20px 24px 20px 28px; border-radius:0 12px 12px 0; border-left:4px solid var(--accent3); background:rgba(var(--accent3-rgb),.06);}
+.quote-mark{width:26px; height:26px; opacity:.4; margin-bottom:8px;}
+.quote-text{font-style:italic; font-size:1.05rem; line-height:1.6; color:#fff; margin:0 0 8px;}
+.quote-attribution{font-style:normal; font-size:.9rem; color:var(--text-muted); font-weight:600;}
+
+/* ============ TACTIC / ACCORDION CARDS (Section 03) ============ */
+.tactic-card{cursor:pointer; padding:16px 20px; min-height:56px; background:var(--elevated); border:1px solid var(--border); border-radius:12px; margin-bottom:12px; transition:border-color .2s;}
+.tactic-card:focus-visible{outline:2px solid var(--accent2); outline-offset:2px;}
+.tactic-card.open{border-color:rgba(var(--accent-rgb),.4);}
+.tactic-header{display:flex; align-items:center; gap:12px; pointer-events:none;}
+.tactic-tag{font-family:var(--font-mono); font-size:9px; color:var(--accent3); background:rgba(var(--accent3-rgb),.12); border-radius:10px; padding:3px 9px; text-transform:uppercase; letter-spacing:.05em; flex-shrink:0;}
+.tactic-header h3{font-size:1.05rem; flex:1;}
+.tactic-num{font-family:var(--font-mono); color:var(--accent); font-size:13px; flex-shrink:0;}
+.tactic-chevron{transition:transform .25s; color:var(--text-muted); flex-shrink:0;}
+.tactic-card.open .tactic-chevron{transform:rotate(180deg);}
+.tactic-body{max-height:0; overflow:hidden; transition:max-height .3s ease,padding .2s ease; padding:0;}
+.tactic-card.open .tactic-body{max-height:900px; padding:14px 0 0;}
+.tactic-body p{margin-bottom:10px; font-size:.95rem; color:var(--text-muted);}
+.tactic-body strong{color:var(--text);}
+
+/* ============ SECTION 04 concept cards ============ */
+.mech-flow{display:flex; flex-direction:column; gap:0; margin:24px 0;}
+.mech-card{background:var(--elevated); border:1px solid var(--border); border-left:3px solid var(--accent2); border-radius:10px; padding:16px 20px;}
+.mech-arrow{text-align:center; color:var(--accent2); font-size:18px; padding:6px 0; opacity:.6;}
+.mech-card h4{color:var(--accent2); font-size:.95rem; margin-bottom:6px; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.04em;}
+.mech-card p{font-size:.93rem; color:var(--text-muted);}
+.chart-wrap{background:var(--elevated); border:1px solid var(--border); border-radius:14px; padding:20px; margin:28px 0;}
+.chart-wrap canvas{max-width:100%;}
+.chart-caption{font-family:var(--font-mono); font-size:10px; color:var(--text-muted); text-align:center; margin-top:10px;}
+
+/* ============ SECTION 05 action grid ============ */
+.action-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; margin:24px 0;}
+.action-card{background:var(--elevated); border:1px solid var(--border); border-radius:12px; padding:18px 20px;}
+.action-icon{font-size:22px; margin-bottom:8px; display:block;}
+.action-card h4{font-size:1rem; margin-bottom:6px; color:#fff;}
+.action-card p{font-size:.9rem; color:var(--text-muted); margin-bottom:10px;}
+.applies-to-tag{display:inline-block; font-family:var(--font-mono); font-size:10px; color:var(--accent3); background:rgba(var(--accent2-rgb),.1); border:1px solid rgba(var(--accent2-rgb),.3); border-radius:12px; padding:3px 10px; margin-top:2px; letter-spacing:.04em; text-decoration:none; cursor:pointer; transition:background .15s,border-color .15s;}
+.applies-to-tag:hover{background:rgba(var(--accent2-rgb),.2); border-color:var(--accent2);}
+.checklist-box{margin-top:32px; background:rgba(var(--green-rgb),.08); border:1px solid rgba(var(--green-rgb),.3); border-radius:14px; padding:22px 24px;}
+.checklist-box h4{color:var(--green); font-family:var(--font-mono); text-transform:uppercase; font-size:.85rem; letter-spacing:.06em; margin-bottom:14px;}
+.checklist-item{display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; font-size:.92rem; color:var(--text-muted);}
+.checklist-item span.chk{color:var(--green); flex-shrink:0;}
+.anchor-pulse{animation:anchor-flash 1.2s ease;}
+@keyframes anchor-flash{0%,100%{box-shadow:none;}30%{box-shadow:0 0 0 3px rgba(var(--accent2-rgb),.4);}}
+
+/* ============ SECTION 06 contrast cards ============ */
+.contrast-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0;}
+.contrast-col-head{font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:12px;}
+.contrast-card{border-radius:10px; padding:16px 18px; margin-bottom:12px; border-top:3px solid; }
+.contrast-card.benefit{background:rgba(var(--green-rgb),.07); border-top-color:var(--green);}
+.contrast-card.consequence{background:rgba(var(--accent3-rgb),.07); border-top-color:var(--accent3);}
+.contrast-card-label{font-weight:700; color:#fff; font-size:.95rem; display:block; margin-bottom:4px;}
+.contrast-card p{font-size:.88rem; color:var(--text-muted);}
+@media (max-width:600px){ .contrast-grid{grid-template-columns:1fr;} }
+
+/* ============ SECTION 07 dos/donts ============ */
+.dd-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:24px 0;}
+.dd-col{border-left:4px solid; padding-left:18px;}
+.dd-col.dos{border-left-color:var(--green);}
+.dd-col.donts{border-left-color:var(--accent3);}
+.dd-col-head{font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:14px;}
+.dd-col.dos .dd-col-head{color:var(--green);}
+.dd-col.donts .dd-col-head{color:var(--accent3);}
+.dd-item{margin-bottom:16px;}
+.dd-item strong{display:block; color:#fff; font-size:.92rem; margin-bottom:3px;}
+.dd-item p{font-size:.87rem; color:var(--text-muted);}
+@media (max-width:600px){ .dd-grid{grid-template-columns:1fr;} }
+
+/* ============ STORY CARDS (08/09) ============ */
+.story-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px; margin:24px 0;}
+.story-card{background:var(--elevated); border:1px solid var(--border); border-radius:12px; padding:18px; transition:border-color .2s;}
+.story-card.company{}
+.story-card.company .story-toggle{color:var(--accent2);}
+.story-avatar{font-size:26px; display:block; margin-bottom:8px;}
+.story-name{font-family:var(--font-display); font-weight:700; font-size:1rem; display:block; color:#fff;}
+.story-trait{font-family:var(--font-mono); font-size:9.5px; color:var(--accent3); text-transform:uppercase; letter-spacing:.06em; display:block; margin:4px 0 10px;}
+.story-card.company .story-trait{color:var(--accent2);}
+.story-hook{font-size:.88rem; color:var(--text-muted); margin-bottom:12px;}
+.story-toggle{background:none; border:none; color:var(--accent3); font-family:var(--font-mono); font-size:11px; cursor:pointer; padding:0; min-height:32px;}
+.story-full{max-height:0; overflow:hidden; transition:max-height .4s ease; margin-top:0;}
+.story-full.open{max-height:3000px; margin-top:12px;}
+.story-full p{font-size:.9rem; color:var(--text-muted); line-height:1.65;}
+@media (max-width:600px){ .story-grid{grid-template-columns:1fr;} }
+
+/* ============ QUIZ ============ */
+.pretest-card{background:var(--elevated); border:1px solid rgba(var(--accent2-rgb),.3); border-radius:14px; padding:22px; margin:24px 0;}
+.pretest-note{font-size:.85rem; color:var(--text-muted); margin-bottom:16px; font-style:italic;}
+#quiz-progress-bar{display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:13px; color:var(--text-muted); margin-bottom:20px; flex-wrap:wrap;}
+#quiz-score-display{color:var(--accent3); font-weight:600;}
+.quiz-card{background:var(--elevated); border:1px solid var(--border); border-radius:14px; padding:24px;}
+.quiz-q-text{font-size:1.05rem; margin-bottom:18px; color:#fff; font-weight:600;}
+.quiz-options{display:grid; grid-template-columns:1fr; gap:10px;}
+.quiz-option{text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; color:var(--text); font-size:.93rem; cursor:pointer; transition:all .15s; min-height:44px; font-family:var(--font-body);}
+.quiz-option:hover:not(:disabled){border-color:var(--accent);}
+.quiz-option.correct{border-color:var(--green); background:rgba(var(--green-rgb),.15); color:#fff;}
+.quiz-option.wrong{border-color:var(--accent3); background:rgba(var(--accent3-rgb),.15); color:#fff;}
+.quiz-option:disabled{cursor:default;}
+#quiz-nav{display:flex; justify-content:space-between; gap:12px; margin-top:20px;}
+.quiz-nav-btn{font-family:var(--font-mono); font-size:12px; background:var(--elevated); border:1px solid var(--border); color:var(--text-muted); border-radius:20px; padding:10px 20px; cursor:pointer; min-height:44px;}
+.quiz-nav-btn:disabled{opacity:.35; cursor:not-allowed;}
+.quiz-nav-btn-primary{background:var(--accent3); border-color:var(--accent3); color:#fff;}
+.quiz-complete{margin-top:0; padding:28px 24px; border-radius:14px; background:linear-gradient(135deg,rgba(var(--accent-rgb),.12),rgba(var(--accent2-rgb),.12)); border:1px solid rgba(var(--accent-rgb),.3); text-align:center;}
+.quiz-complete-score{font-family:var(--font-display); font-size:28px; color:var(--accent3); margin-bottom:8px;}
+.quiz-growth-line{font-family:var(--font-mono); font-size:12px; color:var(--text-muted); margin-bottom:14px;}
+#quiz-complete-message{color:var(--text-muted); margin-bottom:4px;}
+.quiz-review-list{display:flex; flex-direction:column; gap:14px; margin:16px 0; text-align:left;}
+.quiz-review-item{padding:12px 14px; border:1px solid rgba(var(--accent2-rgb),.25); border-radius:8px;}
+.quiz-review-link{display:block; font-family:var(--font-mono); font-size:12px; color:var(--accent3); text-decoration:none; cursor:pointer; margin-bottom:6px;}
+.quiz-review-link:hover{text-decoration:underline;}
+.quiz-review-explanation{margin:0; color:var(--text-muted); font-size:14px; line-height:1.5;}
+.quiz-btn-row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+.quiz-retake-btn{font-family:var(--font-mono); font-size:12px; background:none; border:1px solid var(--accent3); color:var(--accent3); border-radius:20px; padding:8px 18px; cursor:pointer; min-height:44px;}
+.quiz-reset-btn{font-family:var(--font-mono); font-size:11px; background:none; border:1px solid var(--border); color:var(--text-muted); border-radius:20px; padding:8px 18px; cursor:pointer; min-height:44px;}
+
+/* ============ SECTION 11 summary ============ */
+.summary-banner{background:linear-gradient(135deg,rgba(var(--accent-rgb),.16),rgba(var(--accent2-rgb),.14)); border:1px solid rgba(var(--accent-rgb),.3); border-radius:18px; padding:36px 30px;}
+.summary-core{font-family:var(--font-display); font-size:1.4rem; font-weight:700; color:#fff; text-align:center; margin-bottom:28px;}
+.summary-principles{display:flex; flex-direction:column; gap:16px; margin-bottom:24px;}
+.summary-principle{background:rgba(0,0,0,.2); border-radius:10px; padding:16px 18px;}
+.summary-principle a.applies-to-tag{font-size:12px; font-weight:700; margin-bottom:6px; display:inline-block;}
+.summary-principle p{font-size:.9rem; color:var(--text-muted);}
+.summary-reflection{color:var(--text-muted); font-size:.95rem; margin-bottom:16px;}
+.summary-cta{background:rgba(var(--accent3-rgb),.15); border:1px solid rgba(var(--accent3-rgb),.35); border-radius:10px; padding:14px 18px; font-size:.92rem;}
+.summary-cta strong{color:var(--accent3);}
+
+/* ============ SECTION 12 ============ */
+.disclaimer-card{background:var(--elevated); border:1px solid var(--border); border-radius:12px; padding:24px;}
+.disclaimer-card p{color:var(--text-muted); font-size:.9rem; margin-bottom:14px;}
+.sources-list{list-style:none; font-size:.85rem; color:var(--text-muted);}
+.sources-list li{padding:6px 0; border-top:1px solid var(--border);}
+
+footer.guide-footer{text-align:center; padding:40px 0; color:var(--text-muted); font-size:.8rem; font-family:var(--font-mono);}
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important;}
+}
+
+/* ============ PRINT ============ */
+@media print{
+  #sidebar,#topbar,#reading-bar,#reading-pill,#back-to-top,#sb-overlay,.quiz-nav-btn,#search-results{display:none !important;}
+  #main{margin-left:0 !important; padding-top:0 !important;}
+  body{background:#fff; color:#000;}
+}
+
+/* ============ MOBILE (860px breakpoint) ============ */
+@media (max-width:860px){
+  #sidebar{transform:translateX(-100%);}
+  #sidebar.open{transform:translateX(0);}
+  #topbar{left:0; top:4px;}
+  #main{margin-left:0;}
+  #menu-btn{display:flex; align-items:center; justify-content:center;}
+  .sb-cross{display:flex; align-items:center; justify-content:center;}
+  .sb-link,.menu-btn,.sb-cross,.quiz-option,.tactic-card,.story-toggle,.search-icon{min-height:44px;}
+  h1,.hero h1{font-size:clamp(1.6rem,6vw,2.2rem);}
+  h2,.section-title{font-size:clamp(1.3rem,5vw,1.7rem);}
+  body,p{font-size:1rem; line-height:1.6;}
+  #topbar-title{max-width:60vw;}
+  canvas{max-width:100%; height:260px !important;}
+  .action-grid,.story-grid,.contrast-grid,.dd-grid{grid-template-columns:1fr;}
+  .section-inner,.container{padding-left:16px; padding-right:16px;}
+  .listen-label,.print-label{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div id="reading-bar"><div id="reading-bar-fill"></div></div>
+
+<div id="sb-overlay"></div>
+<nav id="sidebar" aria-label="Guide navigation">
+  <button class="sb-cross" id="sb-close" aria-label="Close menu">✕</button>
+  <div class="sb-header">
+    <span class="sb-symbol" aria-hidden="true">📊</span>
+    <div class="sb-title">The 7 Fundamentals of Project Monitoring</div>
+    <div class="sb-subtitle">Frameworks &amp; Systems</div>
+  </div>
+  <div class="sb-progress">
+    <div class="sb-progress-label"><span>Reading Progress</span><span id="sb-progress-pct">0%</span></div>
+    <div class="sb-progress-track"><div id="sb-progress-fill"></div></div>
+  </div>
+  <div id="sb-nav">
+    <div class="sb-group-label">Foundations</div>
+    <a class="sb-link" href="#section-01" data-section-id="section-01"><span class="sb-icon">💡</span><span class="sb-link-text">Why It Matters</span><span class="sb-section-num">01</span><span class="sb-time" id="time-section-01"></span></a>
+    <a class="sb-link" href="#section-02" data-section-id="section-02"><span class="sb-icon">📖</span><span class="sb-link-text">What Is It</span><span class="sb-section-num">02</span><span class="sb-time" id="time-section-02"></span></a>
+    <div class="sb-group-label">The System</div>
+    <a class="sb-link" href="#section-03" data-section-id="section-03"><span class="sb-icon">🧩</span><span class="sb-link-text">Core Framework</span><span class="sb-section-num">03</span><span class="sb-time" id="time-section-03"></span></a>
+    <a class="sb-link" href="#section-04" data-section-id="section-04"><span class="sb-icon">⚙️</span><span class="sb-link-text">Deep Mechanics</span><span class="sb-section-num">04</span><span class="sb-time" id="time-section-04"></span></a>
+    <a class="sb-link" href="#section-05" data-section-id="section-05"><span class="sb-icon">✅</span><span class="sb-link-text">How to Apply Daily</span><span class="sb-section-num">05</span><span class="sb-time" id="time-section-05"></span></a>
+    <div class="sb-group-label">Weighing It Up</div>
+    <a class="sb-link" href="#section-06" data-section-id="section-06"><span class="sb-icon">⚖️</span><span class="sb-link-text">Benefits &amp; Consequences</span><span class="sb-section-num">06</span><span class="sb-time" id="time-section-06"></span></a>
+    <a class="sb-link" href="#section-07" data-section-id="section-07"><span class="sb-icon">🚦</span><span class="sb-link-text">Dos &amp; Don'ts</span><span class="sb-section-num">07</span><span class="sb-time" id="time-section-07"></span></a>
+    <div class="sb-group-label">Proof It Works</div>
+    <a class="sb-link" href="#section-08" data-section-id="section-08"><span class="sb-icon">🧑‍💼</span><span class="sb-link-text">Famous Individuals</span><span class="sb-section-num">08</span><span class="sb-time" id="time-section-08"></span></a>
+    <a class="sb-link" href="#section-09" data-section-id="section-09"><span class="sb-icon">🏢</span><span class="sb-link-text">Companies</span><span class="sb-section-num">09</span><span class="sb-time" id="time-section-09"></span></a>
+    <div class="sb-group-label">Wrap-Up</div>
+    <a class="sb-link" href="#section-10" data-section-id="section-10"><span class="sb-icon">🧠</span><span class="sb-link-text">Quiz</span><span class="sb-section-num">10</span><span class="sb-time" id="time-section-10"></span></a>
+    <a class="sb-link" href="#section-11" data-section-id="section-11"><span class="sb-icon">🎯</span><span class="sb-link-text">Key Takeaway</span><span class="sb-section-num">11</span><span class="sb-time" id="time-section-11"></span></a>
+    <a class="sb-link" href="#section-12" data-section-id="section-12"><span class="sb-icon">📎</span><span class="sb-link-text">Disclaimer &amp; Sources</span><span class="sb-section-num">12</span><span class="sb-time" id="time-section-12"></span></a>
+  </div>
+  <div class="sb-footer">Based on how Google, Apple, Microsoft, Amazon &amp; Meta track work.</div>
+</nav>
+
+<header id="topbar">
+  <button id="menu-btn" aria-label="Open menu">☰</button>
+  <span id="topbar-title">Introduction</span>
+  <div class="topbar-actions">
+    <button id="listen-toggle" class="topbar-icon-btn" aria-label="Listen to this guide aloud" aria-pressed="false" title="Listen aloud"><span class="listen-icon">🔊</span><span class="listen-label">Listen</span></button>
+    <button id="print-pdf-btn" class="topbar-icon-btn" aria-label="Print or save this guide as a PDF" title="Print / Save as PDF"><span>🖨️</span><span class="print-label">Print</span></button>
+    <div id="search-wrap">
+      <input type="text" id="search-input" placeholder="Search guide…" autocomplete="off" aria-label="Search guide">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <div id="search-results"></div>
+    </div>
+  </div>
+</header>
+
+<div id="reading-pill">
+  <div id="pill-ring">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-track" cx="18" cy="18" r="15.9"/><circle class="ring-fill" id="ring-fill-circle" cx="18" cy="18" r="15.9"/></svg>
+    <div id="pill-pct">0%</div>
+  </div>
+  <div><div id="pill-section">Introduction</div><div id="pill-label">Reading Progress</div></div>
+</div>
+<button id="back-to-top" aria-label="Back to top">↑</button>
+
+<main id="main">
+<header class="hero">
+  <span class="hero-eyebrow">Interactive Guide</span>
+  <h1>The 7 Fundamentals of Project Monitoring</h1>
+  <p class="hero-tagline">How Google, Apple, Microsoft, Amazon, and Meta really keep their biggest projects on track — and how you can steal the same habits.</p>
+  <div class="hero-meta"><span class="read-time-pill" id="total-read-time">⏱ Calculating...</span></div>
+  <p class="hero-intro">This isn't a guide about fancy software or expensive tools. It's about seven simple habits that separate teams who finish what they start from teams who quietly drift off course. If you've ever been surprised by a deadline you should have seen coming, this guide is for you.</p>
+</header>
+
+<!-- PRE-TEST -->
+<div class="section-inner">
+  <div class="pretest-card" id="pretest-card" aria-labelledby="pretest-heading">
+    <h3 id="pretest-heading" style="margin-bottom:6px;">Quick Gut-Check</h3>
+    <p class="pretest-note">No pressure — just a quick starting point. These same 3 questions appear again in the full quiz at the end, so you can see how much you picked up.</p>
+    <div id="pretest-viewport"></div>
+  </div>
+</div>
+
+<!-- SECTION 01 -->
+<section id="section-01" aria-labelledby="s01-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 01</span>
+    <h2 id="s01-heading">Why This Matters</h2>
+    <p>Most projects don't fail on launch day. They fail quietly, weeks earlier, when nobody was watching closely enough to notice things had already gone wrong. By the time the deadline arrives and the damage is visible, it's too late to fix cheaply — you're already in crisis mode, explaining to a client or a boss why the thing you promised isn't ready.</p>
+    <p>Think about the last time a project at your work slipped. Chances are, somebody knew it was slipping days or weeks before anyone said it out loud. Maybe it was a supplier who quietly missed a shipping date. Maybe it was an engineer who hit a technical wall but didn't want to be the bearer of bad news. Maybe it was a task that looked "in progress" on a spreadsheet for three weeks straight, and nobody asked why. Projects rarely die from one big mistake. They die from small, unmonitored drift that compounds until it's a crisis.</p>
+    <div class="pull-quote">Projects don't usually fail loudly. They fail quietly, one unnoticed delay at a time.</div>
+    <p>This is exactly why the biggest, most disciplined organizations in the world — Google, Apple, Microsoft, Amazon, Meta, and thousands of engineering firms and shipyards you've never heard of — treat monitoring as a core skill, not an afterthought. They didn't get good at shipping products because they hire smarter people than everyone else. They got good because they built a habit of constantly checking their own progress against reality, catching small problems while they're still small and cheap to fix.</p>
+    <p>Picture your project as a car and your goal as the destination you're driving toward. Project monitoring is the dashboard: the fuel gauge, the speedometer, the little warning light that tells you the engine is overheating. You are the driver. Without that dashboard, you could be doing 150 kilometers an hour toward a wall, or running on fumes ten kilometers from the nearest gas station, and you would have absolutely no way of knowing until the car simply stops. Monitoring isn't extra paperwork bolted onto "real work" — it's the only thing that tells you whether the real work is actually going where you think it's going.</p>
+    <div class="stat-card"><div class="stat-card-num">68%</div><div class="stat-card-text">A project reporting "68% complete" with a measured schedule variance tells you far more, far earlier, than a status update that simply says "we're doing okay."</div></div>
+    <p>The cost of skipping this habit isn't abstract. A supplier delay that goes unnoticed for two weeks becomes a missed installation window, which becomes a missed delivery date, which becomes an angry client and a damaged reputation. A single quiet blocker, caught early, might cost you one uncomfortable conversation. Caught late, it costs you the whole timeline, the budget, and often the trust of the person who was counting on you. That gap — between a cheap early catch and an expensive late one — is the entire reason this guide exists.</p>
+    <p>It also isn't just about money or missed dates. Every unmonitored slip carries a quieter, harder-to-measure cost: eroding confidence inside the team itself. When a deadline blindsides everyone, people start wondering what else they're not being told, or what else nobody is actually tracking. Trust between a project manager and a team, or between a team and a client, is built almost entirely out of accurate expectations being met on time. Monitoring is the machinery that keeps expectations accurate — without it, every promise you make is really just a hope dressed up as a commitment.</p>
+    <p>There's a reason this exact pattern repeats across such different industries. A software team missing a sprint goal, a shipyard missing a fabrication deadline, and a construction crew missing a concrete pour window are, underneath the surface details, experiencing the same failure: reality drifted away from the plan, and nobody noticed soon enough to correct it. That's why the fundamentals in this guide translate cleanly between a product team and a piping design package — the underlying discipline of watching the gap between planned and actual is industry-agnostic. It's a habit of attention, not a technical skill unique to any one field.</p>
+    <p>Here's the good news: none of the seven fundamentals in this guide require expensive software, a certification, or a special personality type. They require attention, a bit of structure, and the discipline to look at the dashboard even when you'd rather just keep driving. By the end of this guide, you'll understand exactly what the world's most disciplined teams check, how often they check it, and how to build the same habit into whatever you're leading — whether that's a piping design package in a shipyard or a two-person side project. The rest of this guide walks through each fundamental in detail, shows how they connect into one loop, and gives you specific, executable steps for building the habit starting this week.</p>
+  </div>
+</section>
+
+<!-- SECTION 02 -->
+<section id="section-02" aria-labelledby="s02-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 02</span>
+    <h2 id="s02-heading">What Is Project Monitoring?</h2>
+    <p>At its simplest, project monitoring is the ongoing habit of comparing what's actually happening on a project against what was supposed to happen — on schedule, on budget, on quality, and on risk — so problems surface while they're still small enough to fix. It is not the plan itself. The plan is your route on the map. Monitoring is glancing at the dashboard every so often to confirm you're still on that route, and course-correcting the moment you're not.</p>
+    <p>A helpful way to picture it: imagine you're baking a cake. The recipe is your project plan — it tells you what ingredients (resources) you need and in what order to combine them. The oven timer is your schedule. Taste-testing the batter and checking the crumb are your quality checks. If the cake is rising too slowly, that's a risk showing up in real time, and adjusting the oven temperature is your corrective action. Project monitoring is simply doing all of those checks on purpose, on a rhythm, instead of only opening the oven door once — right at the end, when it's far too late to fix anything.</p>
+    <p>People sometimes confuse monitoring with reporting, but they aren't the same thing. A report is a snapshot you hand to somebody else after the fact. Monitoring is the ongoing process that produces the honest numbers a good report is built from. You can have beautiful, polished status reports built entirely on guesses and optimism — that's reporting without monitoring, and it's one of the most common (and most dangerous) failure patterns in project work.</p>
+    <div class="misconception">
+      <span class="misconception-label">What People Get Wrong</span>
+      <p>The biggest misconception is that monitoring means micromanaging — hovering over people, demanding constant updates, and treating every task like it needs a babysitter. Done well, it's the opposite. Good monitoring is built on a small number of clear, agreed-upon numbers checked on a predictable rhythm, which actually gives people more autonomy, not less — because nobody has to guess whether they're on track. Micromanagement asks "what are you doing right now?" every hour. Monitoring asks "are we still heading where we agreed to go?" once a week, using data instead of vibes.</p>
+    </div>
+    <p>It's also worth being clear about what monitoring is not. It is not a tool, a piece of software, or a fancy dashboard app — those are just containers that can hold good monitoring habits or bad ones equally well. A beautifully designed dashboard fed with stale, guessed-at numbers is worse than a plain spreadsheet updated honestly every Friday. The habit matters more than the interface. That's why every team named in this guide — from a five-person startup to a company with over a hundred thousand employees — can practice the exact same seven fundamentals, with wildly different tools, and get the same protective effect.</p>
+    <p>Monitoring also has a time dimension that's easy to overlook: it isn't a single event, it's a rhythm. A one-time status check at the start of a project is planning, not monitoring. A one-time check right before the deadline is a post-mortem, not monitoring either — by then there's nothing left to correct. Real monitoring only exists when the same comparison — plan versus reality — gets repeated on a predictable cadence throughout the entire life of the project, which is exactly why Fundamental 3 in the next section is built entirely around frequency rather than depth.</p>
+    <p>Finally, monitoring works best when it's boring and predictable rather than dramatic. The healthiest teams don't experience monitoring as a stressful audit — they experience it as a quick, low-friction habit, almost like checking a car's fuel gauge on a long drive. You glance, you note the number, you keep driving. It only becomes stressful when it's skipped for too long and a small gap has had time to grow into a large one. The goal of everything in this guide is to keep that gap small and boring, permanently, instead of letting it become a periodic emergency.</p>
+    <div class="section-quote" style="border-left-color:var(--accent2); background:rgba(var(--accent2-rgb),.07);">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--accent2)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"Plans are only good intentions unless they immediately degenerate into hard work."</p>
+      <cite class="quote-attribution">— Peter Drucker, The Effective Executive</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 03 -->
+<section id="section-03" aria-labelledby="s03-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 03</span>
+    <h2 id="s03-heading">The Core Framework — 7 Fundamentals</h2>
+    <p class="section-intro">These are the same seven habits that show up, in one form or another, inside Google, Apple, Microsoft, Amazon, and Meta. None of them require special software. Tap each one to see the full breakdown — why it matters, what it actually means, and how it's used.</p>
+
+    <div class="tactic-card" id="comp-01-success-criteria" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">1</span><h3>Know Exactly What Success Looks Like</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> You cannot monitor progress toward a destination nobody agreed on. Without a clear, shared definition of "done," every status update becomes a matter of opinion instead of fact — and opinions are where projects quietly drift.</p>
+        <p><strong>What it is:</strong> Before real work starts, the team agrees on what's being built, when it should be finished, how much it should cost, and what level of quality counts as acceptable. Compare "build a better app" — vague, unmeasurable, impossible to monitor — against "release version 2.0 by October 1 with less than 0.5% crash rate," which gives you an actual line to check progress against.</p>
+        <p><strong>How it's used:</strong> Google formalizes this through OKRs — Objectives and Key Results — where the objective is the destination and the key results are the measurable markers along the way. Apple runs an equivalent discipline internally through tightly defined product goals reviewed at fixed milestones, even though the exact process differs from Google's. Either way, the principle is identical: no clear finish line, no real monitoring.</p>
+      </div>
+    </div>
+
+    <div class="tactic-card" id="comp-02-break-down" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">2</span><h3>Break Big Projects Into Small Pieces</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> A single giant project is almost impossible to track honestly — "70% done" on a year-long initiative tells you almost nothing useful. Small pieces are the only unit of work that can actually be assigned, estimated, tracked, and finished with confidence.</p>
+        <p><strong>What it is:</strong> Instead of monitoring one massive blob of work, the project is split into phases, and each phase is split into individual tasks — Project → Phase 1 → Task A, Task B → Phase 2 → Task C, Task D, and so on. Each task is small enough that "done" and "not done" are obvious, not debatable.</p>
+        <p><strong>How it's used:</strong> No large, disciplined organization monitors one giant initiative as a single line item. Microsoft, Google, and Amazon all rely on breaking large efforts into smaller, ownable units — sprints, milestones, or work packages — precisely because small pieces are the only thing a dashboard can honestly report on. A piping design package in a shipyard works the same way: broken into individual drawings and BOMs rather than tracked as one enormous undifferentiated task.</p>
+      </div>
+    </div>
+
+    <div class="tactic-card" id="comp-03-track-frequently" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">3</span><h3>Track Progress Frequently</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> A problem caught on day two costs an email. The same problem caught on day thirty costs a missed deadline and an uncomfortable meeting. Frequency is what turns monitoring from a post-mortem exercise into a genuinely preventive one.</p>
+        <p><strong>What it is:</strong> Rather than waiting for the deadline to check progress, disciplined teams ask on a regular rhythm: what was completed, what's currently in progress, what's blocked, and what's coming next. The rhythm itself — daily, weekly, whatever fits the pace of the work — matters more than any particular tool used to run it.</p>
+        <p><strong>How it's used:</strong> Fast-moving software teams often review progress daily, in short standing meetings measured in minutes, not hours. Engineering and construction teams, where physical work moves slower, typically shift that same habit to a weekly review instead. The pace changes; the discipline of checking on a fixed rhythm — instead of only when something already feels wrong — does not.</p>
+      </div>
+    </div>
+
+    <div class="tactic-card" id="comp-04-measure-numbers" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">4</span><h3>Measure With Numbers</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> "I think we're doing okay" is a feeling, not a fact — and feelings are exactly what let small problems hide in plain sight. Numbers can be compared, tracked over time, and argued with; feelings can't.</p>
+        <p><strong>What it is:</strong> Good monitoring relies on measurable data across five areas: schedule (planned vs. actual completion), budget (planned vs. actual spending), quality (defects and rework required), risk (open issues and delayed tasks), and resources (workload and equipment availability). Instead of "I think we're doing okay," a team says: "we're 68% complete, schedule variance is -5%, budget variance is +2%."</p>
+        <p><strong>How it's used:</strong> This is the fundamental Amazon is famous for leaning on hardest — an operating culture built around concrete operational metrics rather than impressions, reviewed relentlessly. But the same discipline underlies Google's data-driven decision-making and Microsoft's engineering metrics; the specific numbers differ by industry, but "replace feelings with figures" is a universal rule.</p>
+      </div>
+    </div>
+
+    <div class="tactic-card" id="comp-05-find-problems-early" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">5</span><h3>Find Problems Early</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> Problems don't stay isolated — they cascade. A single delay upstream quietly becomes a delay everywhere downstream of it, and by the time it's visible to everyone, it's already too large to absorb without real damage to the schedule.</p>
+        <p><strong>What it is:</strong> Instead of asking "who made the mistake?" after the fact, disciplined teams constantly ask "what is preventing success?" while there's still time to act. A single delayed supplier can chain into unavailable materials, then delayed installation, then a delayed delivery to the client — four connected failures from one unnoticed root cause.</p>
+        <p><strong>How it's used:</strong> This is a cultural habit as much as a technical one — it requires a team where surfacing a blocker early is rewarded, not punished, so people actually speak up before the chain reaction happens. Teams that punish the messenger train their people to hide bad news, which guarantees problems are found late instead of early.</p>
+      </div>
+    </div>
+
+    <div class="tactic-card" id="comp-06-communicate" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">6</span><h3>Communicate Constantly</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> Projects fail more often from poor communication than from poor technical skill. You can have perfect data sitting in a dashboard that nobody who needs it actually sees — which is functionally the same as not having monitored at all.</p>
+        <p><strong>What it is:</strong> Keeping everyone informed — engineers, managers, customers, suppliers — with the current status, known risks, decisions made, next actions, and exactly who owns each task. Communication is the delivery mechanism that turns monitoring data into actual coordinated action.</p>
+        <p><strong>How it's used:</strong> Meta's culture of rapid iteration depends entirely on this — fast experimentation only works if results and decisions travel through the team quickly, via shared dashboards and frequent reviews. Without that constant flow of information, "move fast" just becomes "move fast in disconnected directions."</p>
+      </div>
+    </div>
+
+    <div class="tactic-card" id="comp-07-improve-after" tabindex="0" role="button" aria-expanded="false">
+      <div class="tactic-header"><span class="tactic-num">7</span><h3>Improve After Every Project</h3><span class="tactic-chevron">⌄</span></div>
+      <div class="tactic-body">
+        <p><strong>Why it matters:</strong> Without this step, every project starts from zero, repeating the same estimation mistakes and the same blind spots the last one had. Monitoring data is wasted if nobody looks back at it once the project is over.</p>
+        <p><strong>What it is:</strong> After finishing, the team deliberately asks: what worked, what failed, why, and what should change next time. This "lessons learned" mindset is what turns one project's monitoring data into next project's better estimates.</p>
+        <p><strong>How it's used:</strong> Companies with a strong continuous-improvement culture treat this step as non-negotiable, not optional. It's the fundamental that closes the loop and feeds directly back into Fundamental 1 — better lessons learned this time means a sharper, more honest definition of success next time.</p>
+      </div>
+    </div>
+
+    <div class="section-quote" style="border-left-color:var(--accent); background:rgba(var(--accent-rgb),.07);">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--accent)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"Tactics without strategy is the noise before defeat."</p>
+      <cite class="quote-attribution">— Sun Tzu, The Art of War</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 04 -->
+<section id="section-04" aria-labelledby="s04-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 04</span>
+    <h2 id="s04-heading">How It Works — Deep Mechanics</h2>
+    <p>Knowing the seven fundamentals is one thing. Understanding how they actually connect into a repeating loop is what makes monitoring feel automatic instead of like a chore you have to remember to do. Underneath the fundamentals sits a single cycle that never really stops running.</p>
+    <div class="mech-flow">
+      <div class="mech-card"><h4>Plan</h4><p>Define success and break the work into trackable pieces (Fundamentals 1 &amp; 2).</p></div>
+      <div class="mech-arrow">↓</div>
+      <div class="mech-card"><h4>Execute</h4><p>The team does the actual work — building, designing, coding, installing.</p></div>
+      <div class="mech-arrow">↓</div>
+      <div class="mech-card"><h4>Measure</h4><p>Collect real numbers on schedule, budget, quality, and risk (Fundamental 4).</p></div>
+      <div class="mech-arrow">↓</div>
+      <div class="mech-card"><h4>Compare</h4><p>Check the measured numbers against the plan — this is where variance shows up.</p></div>
+      <div class="mech-arrow">↓</div>
+      <div class="mech-card"><h4>Find Problems</h4><p>Any gap between plan and reality gets surfaced immediately (Fundamental 5).</p></div>
+      <div class="mech-arrow">↓</div>
+      <div class="mech-card"><h4>Fix Problems</h4><p>Corrective action gets taken and communicated to everyone affected (Fundamental 6).</p></div>
+      <div class="mech-arrow">↓</div>
+      <div class="mech-card"><h4>Repeat</h4><p>The loop runs again — daily or weekly — until the project is complete.</p></div>
+    </div>
+    <p>What makes this loop powerful isn't any single stage — it's that it never stops. A team that plans once and then executes blindly for six months isn't monitoring; it's hoping. A team that runs this whole loop every single week catches drift within days of it starting, while it's still a cheap, one-conversation fix instead of an expensive, all-hands crisis.</p>
+    <p>The "Find Problems Early" stage deserves special attention, because this is where cause and effect chains together in a way that's easy to underestimate. A single missed delivery date from a supplier doesn't stay contained — it ripples outward through everything downstream of it, and each step in that chain adds delay on top of delay.</p>
+    <div class="chart-wrap">
+      <canvas id="chart-planned-actual" data-source="Illustrative composite based on common project-tracking metrics" height="260"></canvas>
+      <p class="chart-caption">Planned vs. actual completion across four common monitoring dimensions — the gap between the two bars is exactly what Fundamental 5 is designed to catch early.</p>
+    </div>
+    <p>Notice how the loop treats "fix problems" as a distinct, deliberate stage rather than something that happens automatically once a problem is spotted. Spotting a delay and actually correcting course are two different skills — plenty of teams are good at the first and weak at the second, generating detailed reports about problems nobody ever circles back to solve. A monitoring system that only ever measures, without ever feeding those measurements into a real decision, is just decoration.</p>
+    <p>This is also why Fundamental 7, improving after every project, sits outside the weekly loop but still connects to it. Each time the loop runs and something goes wrong, that's raw material for the next project's planning stage — assuming somebody actually captures it instead of letting it evaporate the moment the project wraps up.</p>
+    <p>It's worth noticing how much of this cycle depends on honesty rather than skill. A team can be technically brilliant and still fail at monitoring if the "Compare" and "Find Problems" stages get softened out of fear — rounding a 45% actual completion up to a more comfortable-sounding 60% because nobody wants to deliver bad news. The loop only protects a project if the numbers feeding into it are real. This is precisely why Fundamental 5's cultural component matters as much as its mechanical one: a team has to genuinely believe that surfacing a problem early will be met with problem-solving, not blame, or the loop quietly breaks at exactly the stage designed to catch trouble.</p>
+    <p>The chart above illustrates this gap using four common dimensions, but the same logic scales to any metric a team decides to track — defect counts, resource utilization, customer-reported issues, whatever matters most for the specific kind of work. What stays constant is the shape of the insight: the size of the gap between the planned bar and the actual bar is the signal, and the smaller that gap stays over time, the healthier the project's monitoring discipline actually is.</p>
+    <div class="section-quote">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--accent3)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"In God we trust; all others must bring data."</p>
+      <cite class="quote-attribution">— W. Edwards Deming</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 05 -->
+<section id="section-05" aria-labelledby="s05-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 05</span>
+    <h2 id="s05-heading">How to Apply It Daily</h2>
+    <p class="section-intro">Understanding the framework is only half the job — here are eight concrete, executable steps for putting it to work this week, each tied back to the fundamental it operationalizes.</p>
+    <p>Notice that none of these eight steps require new software, a new title, or permission from anyone above you. Most of them are things you can start doing inside your very next check-in, using whatever tool your team already has open — a shared spreadsheet, a chat channel, a whiteboard. The goal here isn't to add process for its own sake; it's to translate the seven fundamentals from Section 03 into specific, repeatable actions you'd actually recognize yourself doing on a Tuesday afternoon. Each card below names the fundamental it comes from, so you can trace exactly why that particular action matters instead of treating it as an arbitrary rule.</p>
+    <div class="action-grid">
+      <div class="action-card"><span class="action-icon">🎯</span><h4>Define the deliverables up front</h4><p>Before any task list exists, write down exactly what's being produced — drawings, a feature, a report — in terms specific enough that "done" isn't debatable. Example: instead of "layout drawings," write "12 equipment layout drawings, client-approved format, by the 15th."</p><a class="applies-to-tag" href="#comp-01-success-criteria">↳ Applies: Know Exactly What Success Looks Like</a></div>
+      <div class="action-card"><span class="action-icon">🪓</span><h4>Break each deliverable into owned tasks</h4><p>Split every deliverable into trackable tasks, each with one named owner and one deadline. A task with two owners quietly becomes a task with zero owners — someone always assumes the other person has it covered.</p><a class="applies-to-tag" href="#comp-02-break-down">↳ Applies: Break Big Projects Into Small Pieces</a></div>
+      <div class="action-card"><span class="action-icon">📅</span><h4>Put a recurring check-in on the calendar</h4><p>Pick a rhythm that matches your work's pace — daily for fast-moving software, weekly for engineering or construction — and protect that slot the same way you'd protect a client meeting. Example: a 15-minute daily stand-up at 9am covering only what's done, in progress, and blocked.</p><a class="applies-to-tag" href="#comp-03-track-frequently">↳ Applies: Track Progress Frequently</a></div>
+      <div class="action-card"><span class="action-icon">📈</span><h4>Track four numbers every single week</h4><p>Pick one number each for schedule, budget, quality, and risk, and report the same four every week without fail — even when the news is bad. Example: "62% complete (planned: 65%), spend at 58% of budget, 3 open defects, 1 supplier risk flagged."</p><a class="applies-to-tag" href="#comp-04-measure-numbers">↳ Applies: Measure With Numbers</a></div>
+      <div class="action-card"><span class="action-icon">🚩</span><h4>Build a "no-blame" blocker channel</h4><p>Create one visible, low-friction place — a channel, a shared doc, a whiteboard column — where anyone can flag a blocker the moment they see it, without waiting for the weekly meeting or fearing blame. Example: a "Blocked" column on the team board that anyone can move a card into.</p><a class="applies-to-tag" href="#comp-05-find-problems-early">↳ Applies: Find Problems Early</a></div>
+      <div class="action-card"><span class="action-icon">🗣️</span><h4>Send one honest status update, every time</h4><p>After each check-in, send a short written summary to everyone affected — status, risks, decisions, next actions, and who owns what — even if nothing has changed. Silence gets read as "everything's fine," which is often exactly wrong.</p><a class="applies-to-tag" href="#comp-06-communicate">↳ Applies: Communicate Constantly</a></div>
+      <div class="action-card"><span class="action-icon">🛠️</span><h4>Resolve blockers before they compound</h4><p>Treat a flagged blocker as an action item with an owner and a deadline, not just a note in a log. Example: a delayed supplier shipment gets an owner assigned within 24 hours to explore workarounds, instead of being noted and left for next week's meeting.</p><a class="applies-to-tag" href="#comp-05-find-problems-early">↳ Applies: Find Problems Early</a></div>
+      <div class="action-card"><span class="action-icon">🔁</span><h4>Run a lessons-learned session at close-out</h4><p>Within a week of finishing, gather the team and capture what worked, what didn't, and why — in writing, not just in memory. Example: a one-page retro doc that gets referenced when scoping the next similar project.</p><a class="applies-to-tag" href="#comp-07-improve-after">↳ Applies: Improve After Every Project</a></div>
+    </div>
+    <div class="checklist-box">
+      <h4>Quick-Start Checklist</h4>
+      <div class="checklist-item"><span class="chk">☐</span><span>Write a measurable definition of "done" for the whole project</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Break every deliverable into tasks with one owner and one deadline each</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Put a recurring check-in on the calendar and protect it</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Agree on the four numbers you'll report every single week</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Set up one visible, no-blame place to flag blockers</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Send a short status update after every check-in, no exceptions</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Assign an owner to every blocker within 24 hours of it surfacing</span></div>
+      <div class="checklist-item"><span class="chk">☐</span><span>Schedule the lessons-learned session before the project even ends</span></div>
+    </div>
+    <div class="section-quote" style="border-left-color:var(--green); background:rgba(var(--green-rgb),.07);">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--green)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"By failing to prepare, you are preparing to fail."</p>
+      <cite class="quote-attribution">— Benjamin Franklin</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 06 -->
+<section id="section-06" aria-labelledby="s06-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 06</span>
+    <h2 id="s06-heading">Benefits &amp; Consequences</h2>
+    <p class="section-intro">This is the outcome lens — not individual actions, but the kind of trajectory that unfolds over months and years depending on whether monitoring becomes a habit or gets skipped.</p>
+    <p>It's worth sitting with the difference between the two columns below for a moment, because the gap between them rarely shows up in a single dramatic event. It shows up slowly, as a pattern — one column compounds into a team people fight to work with and clients fight to hire, while the other compounds into a team that quietly burns out under repeated fire-fighting and loses the trust it needs to win bigger, more interesting work. Which trajectory you're on is determined less by talent and more by whether these seven fundamentals are actually running, week after week.</p>
+    <div class="contrast-grid">
+      <div>
+        <div class="contrast-col-head" style="color:var(--green);">Keep Monitoring →</div>
+        <div class="contrast-card benefit"><span class="contrast-card-label">Predictable delivery</span><p>Teams build a track record of hitting dates they promised, which compounds into being trusted with bigger, higher-stakes projects over time.</p></div>
+        <div class="contrast-card benefit"><span class="contrast-card-label">Cheaper problem-solving</span><p>Issues get caught while they're still one-conversation fixes instead of all-hands emergencies, which keeps stress and budget overruns low.</p></div>
+        <div class="contrast-card benefit"><span class="contrast-card-label">Stronger trust with clients</span><p>Honest, regular status updates — even when the news is bad — build a reputation for reliability that outlasts any single project.</p></div>
+        <div class="contrast-card benefit"><span class="contrast-card-label">Compounding team skill</span><p>Lessons-learned sessions mean each project's team estimates better and avoids more traps than the last, so the whole organization gets sharper.</p></div>
+      </div>
+      <div>
+        <div class="contrast-col-head" style="color:var(--accent3);">Skip Monitoring →</div>
+        <div class="contrast-card consequence"><span class="contrast-card-label">Surprise deadline failures</span><p>Delays stay invisible until they've already become unrecoverable, turning a fixable slip into a broken promise.</p></div>
+        <div class="contrast-card consequence"><span class="contrast-card-label">Crisis-mode firefighting</span><p>Without early warning, every problem gets solved under pressure, at higher cost, with the whole team pulled off other work.</p></div>
+        <div class="contrast-card consequence"><span class="contrast-card-label">Eroding client trust</span><p>Repeated missed dates and vague updates teach clients and stakeholders not to believe your timelines, even when they're accurate.</p></div>
+        <div class="contrast-card consequence"><span class="contrast-card-label">Repeating the same mistakes</span><p>Without a lessons-learned habit, every new project starts from the same blind spots as the last one, wasting hard-earned experience.</p></div>
+      </div>
+    </div>
+    <div class="section-quote" style="border-left-color:var(--accent2); background:rgba(var(--accent2-rgb),.07);">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--accent2)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"We must all suffer from one of two pains: the pain of discipline or the pain of regret."</p>
+      <cite class="quote-attribution">— Jim Rohn</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 07 -->
+<section id="section-07" aria-labelledby="s07-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 07</span>
+    <h2 id="s07-heading">Dos &amp; Don'ts</h2>
+    <p class="section-intro">The action lens — concrete behaviors to do or avoid today, not the outcomes they lead to.</p>
+    <p>Where Section 06 looked at where these habits eventually lead, this section stays at ground level: the specific things a project manager, engineer, or team lead actually does — or specifically avoids doing — in any given week. Read these less as abstract advice and more as a checklist you could tape above your desk. Every "don't" below includes the reason it's harmful, because a rule without a reason is easy to quietly break the first time it's inconvenient.</p>
+    <div class="dd-grid">
+      <div class="dd-col dos">
+        <div class="dd-col-head">Do</div>
+        <div class="dd-item"><strong>Report bad news as fast as good news</strong><p>A blocker flagged early is cheap to fix; the same blocker hidden for two weeks isn't.</p></div>
+        <div class="dd-item"><strong>Use the same four metrics every week</strong><p>Consistency lets you actually compare this week to last week — a new metric every time makes trends invisible.</p></div>
+        <div class="dd-item"><strong>Assign one clear owner per task</strong><p>Shared ownership quietly becomes no ownership when a task gets stuck.</p></div>
+        <div class="dd-item"><strong>Keep the check-in short and factual</strong><p>A 15-minute update beats a 90-minute meeting that drowns real signals in discussion.</p></div>
+        <div class="dd-item"><strong>Write down lessons learned immediately</strong><p>Memory fades fast; a one-page retro captured within a week actually gets used next time.</p></div>
+      </div>
+      <div class="dd-col donts">
+        <div class="dd-col-head">Don't</div>
+        <div class="dd-item"><strong>Don't wait for the deadline to check status</strong><p>Why: by then, any problem you find is already too late to fix cheaply.</p></div>
+        <div class="dd-item"><strong>Don't accept "I think we're fine" as a status</strong><p>Why: feelings hide exactly the kind of drift numbers are designed to catch.</p></div>
+        <div class="dd-item"><strong>Don't punish people for flagging blockers</strong><p>Why: punishing honesty trains your team to hide problems instead of surfacing them.</p></div>
+        <div class="dd-item"><strong>Don't let a task sit "in progress" indefinitely</strong><p>Why: an unmoving status is often a silent blocker nobody has named yet.</p></div>
+        <div class="dd-item"><strong>Don't skip the retro because the project is over</strong><p>Why: skipping it guarantees the next project repeats this one's avoidable mistakes.</p></div>
+      </div>
+    </div>
+    <div class="section-quote" style="border-left-color:var(--accent); background:rgba(var(--accent-rgb),.07);">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--accent)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"It is the result of preparation, hard work, and learning from failure."</p>
+      <cite class="quote-attribution">— Colin Powell</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 08 -->
+<section id="section-08" aria-labelledby="s08-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 08</span>
+    <h2 id="s08-heading">Famous Individuals</h2>
+    <p class="section-intro">Five real people, from five very different fields, whose careers were shaped by the same core habit this guide teaches: relentless, honest monitoring of real work against a plan.</p>
+    <div class="story-grid">
+      <div class="story-card"><span class="story-avatar">📊</span><span class="story-name">Henry Gantt</span><span class="story-trait">Made Progress Visible</span><p class="story-hook">An engineer who couldn't accept that factory managers had no simple way to see whether work was ahead of or behind schedule.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Henry Gantt was an American mechanical engineer working in the early twentieth century, at a time when factory managers had almost no visual way to track whether dozens of overlapping tasks were on schedule. He developed a chart plotting planned work against completed work, both against a shared timeline — the tool that now bears his name. When the United States entered the First World War, its military production effort faced an enormous monitoring problem: thousands of interdependent tasks, from raw materials to finished aircraft, all needing to happen in the right order without a single bottleneck derailing the whole supply chain. Gantt charts were adopted by military ordinance departments and spread rapidly through the war effort, including aircraft production programs, precisely because they made planned-versus-actual progress visible to everyone at a glance instead of buried in tables of numbers nobody had time to read. Gantt never patented his invention — by his own choice, he gave samples to anyone who asked for one, which is part of why the format spread so widely and so fast. The lesson underneath his whole career connects directly to Fundamental 3 of this guide: a team that can literally see where it stands against the plan, at any moment, catches drift far earlier than a team relying on memory or verbal updates. A century later, nearly every project management tool in existence — from a shipyard's paper wall chart to modern software — still uses some version of the exact visual logic Gantt pioneered: bars, a timeline, and the gap between planned and actual as the signal worth watching. What's easy to miss about Gantt's story is how unglamorous his actual innovation was — he didn't invent a new management theory or a clever algorithm, he simply made an existing, invisible problem visible to the people who needed to act on it. That's arguably the purest possible expression of Fundamental 4: measuring with numbers isn't valuable because numbers are impressive, it's valuable because a number you can see is a number you can act on, while a number buried in someone's head or a stack of paperwork might as well not exist.</p></div></div>
+      <div class="story-card"><span class="story-avatar">🔄</span><span class="story-name">W. Edwards Deming</span><span class="story-trait">Built the Feedback Loop</span><p class="story-hook">A statistician whose measurement-driven improvement cycle helped rebuild an entire country's industrial reputation.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>W. Edwards Deming was an American statistician invited to Japan in 1950, at a moment when "Made in Japan" was still shorthand for poor quality, to teach statistical methods for quality control to Japanese engineers and executives. Over a series of intensive lectures, Deming introduced a structured improvement cycle built on planning, doing the work, checking the results against the plan, and then acting on what was learned before starting the cycle again — an idea Japanese engineers and organizations later refined and popularized as the Plan-Do-Check-Act cycle. This maps almost exactly onto the Plan → Execute → Measure → Compare → Fix loop described in Section 04 of this guide. Deming's core insight was that decisions should be driven by measured data rather than opinion or hierarchy — famously insisting that anyone in a room should be expected to bring evidence, not just seniority, to a discussion about what was actually happening on the factory floor. Japanese manufacturers who adopted this measurement-and-feedback discipline through the 1950s and 1960s built a reputation for quality that reshaped global industry within a generation, and the Deming Prize, established in Japan in his honor, remains one of the most respected quality awards in the world today. His larger legacy is a simple but stubborn idea: a team that measures honestly, compares against a target, and actually acts on the gap will always outperform a team that just works hard and hopes. It's worth noting that Deming himself pushed back against having his name permanently attached to the cycle, since he was refining and popularizing ideas originally developed by his colleague Walter Shewhart rather than inventing them from nothing — a small but telling detail, because it reflects the same humility his method demands: the point was never to be right by authority, it was to be right by evidence, gathered and checked again and again until the plan and the reality finally matched.</p></div></div>
+      <div class="story-card"><span class="story-avatar">🏭</span><span class="story-name">Taiichi Ohno</span><span class="story-trait">Made Problems Stoppable</span><p class="story-hook">A Toyota engineer who gave every single factory worker the power to halt the entire line the moment something went wrong.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Taiichi Ohno was the Toyota engineer most credited with developing what became known as the Toyota Production System, the manufacturing philosophy that later spread worldwide as "lean" production. One of his most radical monitoring innovations was the andon system: a visible signal, often a cord or a button, that any worker on the assembly line could pull the instant they spotted a defect or a problem — instantly halting production and alerting the entire team to converge on the issue. This inverted the usual factory logic of the era, where line workers were expected to keep the line moving no matter what and let defects get caught and fixed later, far downstream, when they were much more expensive to correct. Ohno's system is Fundamental 5 taken to its most literal extreme: instead of waiting for a scheduled review to surface a problem, the entire operation is built so that problems surface themselves, immediately, the moment anyone notices them. This required a genuine cultural shift — workers had to trust that flagging a problem would be rewarded, not punished, which is precisely the "no-blame blocker channel" habit this guide recommends in Section 05. Toyota's manufacturing quality became a global benchmark in large part because of this one habit: making it not just permitted but actively encouraged to stop everything and fix a problem the moment it was found, rather than letting it silently compound downstream. What made Ohno's system so effective wasn't just the mechanism of the cord itself — it was that stopping the line was treated as a sign of a healthy, well-monitored operation rather than a failure to be embarrassed about, which is the exact cultural reversal most organizations still struggle to make even decades after Toyota proved it works.</p></div></div>
+      <div class="story-card"><span class="story-avatar">🚀</span><span class="story-name">Gene Kranz</span><span class="story-trait">Read the Dashboard Under Pressure</span><p class="story-hook">A NASA flight director whose team saved three astronauts by trusting the telemetry data over the panic in the room.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Gene Kranz was a NASA flight director who served across the Mercury, Gemini, and Apollo programs, holding a role at Mission Control for over three decades. His defining moment came during the Apollo 13 mission in April 1970, when an oxygen tank explosion crippled the spacecraft roughly 200,000 miles from Earth. Kranz later described the experience of monitoring a crisis you cannot see, smell, or touch directly — everything Mission Control knew came through telemetry data streaming back from the spacecraft and the crew's voice reports over the radio. With alarms blaring and instruments reading values nobody expected, Kranz's team had to separate real signal from noise fast enough to make life-or-death decisions: whether to abort the mission immediately or use the lunar module as a lifeboat and slingshot the crew around the Moon back to Earth. What saved the astronauts wasn't luck — it was a team that had drilled monitoring and rapid problem diagnosis so thoroughly that they could read degrading dashboard numbers accurately even while under extreme pressure, assign clear task ownership within minutes, and communicate constantly across dozens of specialists working the problem in parallel. This is Fundamentals 4, 5, and 6 operating simultaneously, in the highest-stakes environment imaginable: numbers over feelings, problems surfaced the instant they appeared, and non-stop communication across every person who needed to know. The mission that could have been NASA's worst disaster instead became one of its proudest examples of monitoring discipline under genuine crisis. Kranz later reflected that the crew was saved less by any single brilliant decision and more by an entire organization that had drilled its monitoring habits so deeply, across so many earlier missions, that reading the dashboard accurately under pressure had become second nature rather than something the team had to consciously remember to do — a reminder that the real payoff of building a monitoring habit shows up precisely when things go wrong, not when everything is going according to plan.</p></div></div>
+      <div class="story-card"><span class="story-avatar">📉</span><span class="story-name">Florence Nightingale</span><span class="story-trait">Turned Data Into Change</span><p class="story-hook">A nurse whose statistical charts of hospital deaths forced a reluctant military to fix conditions that were quietly killing soldiers.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Florence Nightingale is widely remembered as a nursing pioneer, but her contribution to project monitoring is just as significant and far less well known. During the Crimean War in the 1850s, she noticed that far more soldiers were dying in military hospitals from preventable disease and unsanitary conditions than from wounds sustained in battle — but nobody in the military bureaucracy was tracking this in a way that made the pattern impossible to ignore. Nightingale began meticulously measuring hospital mortality data, month by month, and then presented it using a striking rose-shaped statistical diagram — a design that became known as a coxcomb chart — specifically because a table of raw numbers wasn't moving decision-makers to act, while a clear visual comparison of preventable versus battle deaths finally did. Her work is a direct, real-world case of Fundamental 4 — measuring with numbers instead of relying on impressions — combined with Fundamental 6, communicating that data clearly enough that people with the power to act actually understood and acted on it. The reforms that followed her data-driven advocacy dramatically reduced preventable deaths in military hospitals, and she went on to become one of the earliest and most influential users of statistical visualization in the world, a discipline now core to every modern project dashboard. Her larger lesson for this guide: the best-collected data in the world changes nothing if it isn't communicated in a way that actually reaches the people who can fix the problem. Nightingale's insight still holds a century and a half later — a project dashboard buried in a spreadsheet nobody opens is functionally identical to no dashboard at all, and the skill of translating a number into a picture a decision-maker will actually act on remains just as rare, and just as valuable, as it was in a Crimean War hospital ward.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 09 -->
+<section id="section-09" aria-labelledby="s09-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 09</span>
+    <h2 id="s09-heading">Companies &amp; Organizations</h2>
+    <p class="section-intro">Five organizations, five different monitoring cultures — but the same seven fundamentals underneath each one.</p>
+    <div class="story-grid">
+      <div class="story-card company"><span class="story-avatar">🔍</span><span class="story-name">Google</span><span class="story-trait">Clear, Measurable Goals</span><p class="story-hook">A search engine that scaled to global infrastructure partly by refusing to let any team's goals stay vague.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Google's internal planning culture is closely associated with Objectives and Key Results, a goal-setting framework where every team defines an ambitious objective alongside a small set of measurable key results that make progress toward it unmistakable — the same structure Fundamental 1 of this guide is built on. Rather than letting teams set vague goals like "improve search quality," the framework forces a translation into something a dashboard can actually track, with key results reviewed and scored on a fixed cadence. This habit of turning ambition into measurable checkpoints scaled remarkably well as the company grew from a small search engine into a sprawling set of products spanning search, cloud infrastructure, advertising, and hardware — each with its own objectives, but all reviewed with the same measurable discipline. The specific benefit this framework produces is exactly what Fundamental 4 promises: decisions inside the company are grounded in whether a key result was actually hit, not in whether a team felt like it had a good quarter. That habit of making goals measurable before work even starts is widely credited as part of why Google's individual teams, even inside a very large organization, have historically been able to move with the speed and autonomy of much smaller ones — the shared measurement framework replaces the need for constant top-down check-ins. It also reflects a quieter benefit of Fundamental 1 that's easy to underappreciate: once a goal is written in genuinely measurable terms, disagreements about whether a team is succeeding stop being arguments about opinion and start being simple checks against a shared number, which tends to make the whole organization's conversations faster and less political.</p></div></div>
+      <div class="story-card company"><span class="story-avatar">🍎</span><span class="story-name">Apple</span><span class="story-trait">Milestone Discipline</span><p class="story-hook">A company famous for shipping polished products on fixed dates, built on internal review rigor most customers never see.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Apple's public reputation rests on product quality and famously tight, unmoving launch dates — an annual hardware event, a software release tied to a specific month, a keynote date set a year in advance that the company then has to actually hit. Behind that public discipline sits an internal culture of milestone reviews, where a product's progress is checked against defined stages well before anything reaches a customer, and any gap between planned and actual progress gets surfaced to leadership rather than quietly absorbed by the team closest to the problem. This reflects Fundamentals 1 and 3 working together: an unusually clear, non-negotiable definition of what "done" looks like for a given release, checked against reality on a disciplined review rhythm rather than only once near the deadline. The visible result of this internal rigor is a company that ships hardware and software on publicly announced dates far more consistently than most of its peers in an industry notorious for slipped release schedules. That consistency isn't an accident of good luck or talented designers alone — it's the downstream effect of a monitoring culture that treats a missed internal milestone as a signal to intervene immediately, long before it becomes a missed public launch date that damages the company's reputation for reliability. The broader lesson is that a hard external deadline only stays hittable if it's backed by disciplined internal checkpoints well before it — a team that only starts monitoring seriously in the final weeks before a launch date is, by definition, monitoring too late to catch anything but the most obvious problems.</p></div></div>
+      <div class="story-card company"><span class="story-avatar">🪟</span><span class="story-name">Microsoft</span><span class="story-trait">Cross-Team Metrics</span><p class="story-hook">A software giant that had to learn how to make dozens of huge, semi-independent teams row in the same direction.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Microsoft operates at a scale where a single product like Windows or Microsoft 365 touches dozens of engineering teams working on different components simultaneously — making cross-team coordination one of the company's hardest monitoring problems. The company's engineering culture leans heavily on shared metrics and continuous delivery practices, where code changes are integrated, tested, and measured against quality and reliability targets on an ongoing basis rather than in occasional large, risky releases. This continuous approach is Fundamental 3 — tracking progress frequently — applied at massive scale: instead of discovering integration problems between teams only when a giant release finally comes together, frequent measurement surfaces friction between components while it's still cheap to resolve. Shared engineering metrics, visible across teams rather than siloed within them, give Microsoft's leadership a single, comparable picture of health across a product built by people who may never interact directly. That visibility is what makes it possible to coordinate work at Microsoft's scale without either grinding every decision through a slow central bottleneck or letting each team drift into its own disconnected priorities — the monitoring data itself becomes the coordination mechanism. This illustrates a fundamental this guide's simpler examples can undersell: at large enough scale, communication alone can't hold a project together, because no single person can personally talk to every team involved — shared, frequently updated metrics become the only practical substitute for that impossible amount of direct conversation.</p></div></div>
+      <div class="story-card company"><span class="story-avatar">📦</span><span class="story-name">Amazon</span><span class="story-trait">Operational Metrics &amp; Ownership</span><p class="story-hook">A retailer that turned "measure everything, own everything" into one of the most closely tracked operating cultures in business.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Amazon's operating culture is widely known for its intense focus on operational metrics — customer-facing numbers like delivery times and defect rates tracked with a rigor that borders on obsessive, reviewed in detail by leadership on a regular cadence rather than summarized loosely after the fact. This reflects Fundamental 4 pushed to its logical extreme: the company's internal leadership principles explicitly emphasize ownership, meaning a metric isn't just tracked, it has a named person or team accountable for moving it in the right direction, which is exactly the task-ownership habit recommended in Section 05 of this guide. Amazon also emphasizes fast feedback loops — surfacing customer impact quickly enough that a team can course-correct within days rather than discovering a problem months later in a quarterly report. The company's rapid growth from an online bookstore into one of the world's largest logistics and cloud infrastructure operations depended heavily on this discipline: operations at that scale simply cannot be run on intuition, because the volume of activity makes small unmonitored inefficiencies compound into enormous costs extremely fast. The lesson underneath Amazon's culture connects directly to this guide's core message — a small number of clearly owned metrics, checked constantly, scale far better than good intentions ever could. It's also a useful reminder that ownership and measurement have to travel together: a metric with no owner tends to drift unnoticed exactly the way an unowned task does in Section 05, while an owner with no metric to check has nothing concrete to be accountable for — the two only work as a real system when they're paired.</p></div></div>
+      <div class="story-card company"><span class="story-avatar">♾️</span><span class="story-name">Meta</span><span class="story-trait">Rapid Experimentation</span><p class="story-hook">A social media company that treats every product decision as a measured experiment rather than a guess.</p><button class="story-toggle" aria-expanded="false">Read their story →</button><div class="story-full"><p>Meta's product culture is built around rapid iteration and experimentation — testing changes on a small slice of users, measuring the results against a clear target, and rolling the change out further only once the data supports it. This is Fundamental 4 and the Plan → Execute → Measure → Compare loop from Section 04 compressed into a much faster cycle than most industries use, often running many experiments simultaneously across different product areas rather than waiting for one big periodic review. Dashboards tracking experiment results are reviewed constantly, and the frequency of these reviews — sometimes daily — reflects Fundamental 3's emphasis on checking progress often rather than only at fixed milestones. This experimentation culture depends heavily on Fundamental 6 as well: because so many tests are running in parallel across different teams, constant communication about what's being tested and what the results mean is what prevents teams from working at cross purposes or duplicating each other's experiments. The broader lesson from Meta's approach is that monitoring doesn't have to mean slow, quarterly check-ins — when the underlying metrics are clear and the review cadence is fast enough, an organization can turn "measure, compare, adjust" into a near-continuous habit rather than an occasional event. It's a useful counterpoint to the idea that frequent monitoring only fits small teams or simple projects — Meta runs this discipline across a huge, complex product surface, which suggests the limiting factor is almost never company size, but whether the organization is willing to build the reporting habits fast measurement actually requires.</p></div></div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart-company-scores" data-source="Illustrative synthesis of publicly discussed monitoring practices, not an official ranking" height="260"></canvas>
+      <p class="chart-caption">An illustrative comparison of how visibly each company leans on the "measure with numbers" fundamental, based on their publicly known practices above — not an official industry ranking.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 10 -->
+<section id="section-10" aria-labelledby="s10-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 10</span>
+    <h2 id="s10-heading">Test Your Understanding</h2>
+    <p class="section-intro">15 questions. One at a time. Answers lock in immediately — full explanations for anything you miss show up in the summary at the end.</p>
+
+    <div id="quiz-stepper">
+      <div id="quiz-progress-bar">
+        <span id="quiz-progress-text">Question <span id="quiz-current-num">1</span> of 15</span>
+        <span class="quiz-progress-sep">·</span>
+        <span id="quiz-score-display">Score: <span id="quiz-score">0</span>/15</span>
+      </div>
+      <div id="quiz-card-viewport">
+
+        <div class="quiz-card" data-question="0" data-tests-id="comp-01-success-criteria" data-tests-label="Know Exactly What Success Looks Like">
+          <p class="quiz-q-text">Which of these is the strongest, most monitorable goal?</p>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="true">Release version 2.0 by October 1 with less than 0.5% crash rate</button>
+            <button class="quiz-option">Build a better app</button>
+            <button class="quiz-option">Improve the app whenever possible</button>
+            <button class="quiz-option">Make users happier this year</button>
+          </div>
+          <div class="quiz-explanation" hidden>A measurable goal names a deadline and a specific, checkable number — that's what makes it possible to monitor progress toward it at all.</div>
+        </div>
+
+        <div class="quiz-card" data-question="1" data-tests-id="comp-02-break-down" data-tests-label="Break Big Projects Into Small Pieces">
+          <p class="quiz-q-text">Why do disciplined teams break big projects into small tasks?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">It looks more organized to clients</button>
+            <button class="quiz-option" data-correct="true">Small tasks are easier to assign, estimate, track, and finish</button>
+            <button class="quiz-option">It's required by most project software</button>
+            <button class="quiz-option">It makes the project take longer, which pads the budget</button>
+          </div>
+          <div class="quiz-explanation" hidden>A single giant project is nearly impossible to track honestly — small, ownable pieces are the unit monitoring actually works on.</div>
+        </div>
+
+        <div class="quiz-card" data-question="2" data-tests-id="comp-04-measure-numbers" data-tests-label="Measure With Numbers">
+          <p class="quiz-q-text">Which statement reflects good monitoring practice?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">"I think we're doing okay."</button>
+            <button class="quiz-option" data-correct="true">"We're 68% complete; schedule variance is -5%."</button>
+            <button class="quiz-option">"Everything's basically fine."</button>
+            <button class="quiz-option">"We'll know more closer to the deadline."</button>
+          </div>
+          <div class="quiz-explanation" hidden>Good monitoring replaces feelings with specific, comparable numbers — that's Fundamental 4 in a single sentence.</div>
+        </div>
+
+        <div class="quiz-card" data-question="3" data-tests-id="comp-03-track-frequently" data-tests-label="Track Progress Frequently">
+          <p class="quiz-q-text">What's the main benefit of tracking progress frequently rather than only near the deadline?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">It generates more paperwork for stakeholders</button>
+            <button class="quiz-option">It keeps the team busier</button>
+            <button class="quiz-option" data-correct="true">Problems are caught while they're still cheap to fix</button>
+            <button class="quiz-option">It replaces the need for a plan</button>
+          </div>
+          <div class="quiz-explanation" hidden>A problem found early costs a conversation. The same problem found at the deadline costs the whole timeline.</div>
+        </div>
+
+        <div class="quiz-card" data-question="4" data-tests-id="comp-05-find-problems-early" data-tests-label="Find Problems Early">
+          <p class="quiz-q-text">A supplier delay quietly becomes a delayed installation, then a delayed delivery. What does this chain illustrate?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Suppliers are always the biggest risk</button>
+            <button class="quiz-option" data-correct="true">Unnoticed problems cascade into larger downstream problems</button>
+            <button class="quiz-option">Installation should always happen before delivery</button>
+            <button class="quiz-option">Delays are impossible to prevent</button>
+          </div>
+          <div class="quiz-explanation" hidden>One unnoticed root cause can chain into several connected failures — which is exactly why finding problems early matters so much.</div>
+        </div>
+
+        <div class="quiz-card" data-question="5" data-tests-id="comp-06-communicate" data-tests-label="Communicate Constantly">
+          <p class="quiz-q-text">Why do most projects actually fail, according to this guide?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Poor technical skill</button>
+            <button class="quiz-option" data-correct="true">Poor communication more often than poor technical skill</button>
+            <button class="quiz-option">Bad luck with suppliers</button>
+            <button class="quiz-option">Using the wrong software</button>
+          </div>
+          <div class="quiz-explanation" hidden>Perfect data that nobody sees is functionally the same as no monitoring at all — communication is what makes the data useful.</div>
+        </div>
+
+        <div class="quiz-card" data-question="6" data-tests-id="comp-07-improve-after" data-tests-label="Improve After Every Project">
+          <p class="quiz-q-text">What is the purpose of a "lessons learned" session after a project ends?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">To assign blame for what went wrong</button>
+            <button class="quiz-option">To celebrate without reflecting</button>
+            <button class="quiz-option" data-correct="true">To capture what worked and what didn't, so future estimates improve</button>
+            <button class="quiz-option">It's optional and rarely worth the time</button>
+          </div>
+          <div class="quiz-explanation" hidden>Without this step, every new project starts from the same blind spots as the last one.</div>
+        </div>
+
+        <div class="quiz-card" data-question="7" data-tests-id="section-04" data-tests-label="Deep Mechanics — The Monitoring Cycle">
+          <p class="quiz-q-text">In the Plan → Execute → Measure → Compare → Find Problems → Fix → Repeat cycle, what comes right after "Compare"?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Repeat</button>
+            <button class="quiz-option" data-correct="true">Find Problems</button>
+            <button class="quiz-option">Plan</button>
+            <button class="quiz-option">Execute</button>
+          </div>
+          <div class="quiz-explanation" hidden>Comparing planned versus actual numbers is what surfaces the gap — "Find Problems" is the very next stage in the loop.</div>
+        </div>
+
+        <div class="quiz-card" data-question="8" data-tests-id="section-06" data-tests-label="Benefits & Consequences">
+          <p class="quiz-q-text">What long-term benefit comes from consistently keeping monitoring habits?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Faster individual task completion</button>
+            <button class="quiz-option" data-correct="true">A track record that earns trust for bigger future projects</button>
+            <button class="quiz-option">Less need for communication</button>
+            <button class="quiz-option">Lower overall project costs, guaranteed</button>
+          </div>
+          <div class="quiz-explanation" hidden>Predictable delivery compounds into being trusted with larger, higher-stakes work over time.</div>
+        </div>
+
+        <div class="quiz-card" data-question="9" data-tests-id="section-07" data-tests-label="Dos & Don'ts">
+          <p class="quiz-q-text">Why is punishing people for flagging blockers a serious mistake?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">It slows the meeting down</button>
+            <button class="quiz-option" data-correct="true">It trains the team to hide problems instead of surfacing them</button>
+            <button class="quiz-option">It's only a problem in large teams</button>
+            <button class="quiz-option">It has no real effect on monitoring</button>
+          </div>
+          <div class="quiz-explanation" hidden>A team that punishes honesty guarantees problems get found late instead of early — the opposite of Fundamental 5.</div>
+        </div>
+
+        <div class="quiz-card" data-question="10" data-tests-id="section-08" data-tests-label="Famous Individuals">
+          <p class="quiz-q-text">Which historical figure's andon system let any factory worker halt the production line to flag a defect immediately?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Henry Gantt</button>
+            <button class="quiz-option">Gene Kranz</button>
+            <button class="quiz-option" data-correct="true">Taiichi Ohno</button>
+            <button class="quiz-option">Florence Nightingale</button>
+          </div>
+          <div class="quiz-explanation" hidden>Taiichi Ohno's andon system, part of the Toyota Production System, let any worker stop the line the instant a problem appeared.</div>
+        </div>
+
+        <div class="quiz-card" data-question="11" data-tests-id="section-08" data-tests-label="Famous Individuals">
+          <p class="quiz-q-text">Florence Nightingale's rose-shaped statistical charts were designed to do what?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Decorate hospital reports</button>
+            <button class="quiz-option" data-correct="true">Make preventable hospital deaths impossible for decision-makers to ignore</button>
+            <button class="quiz-option">Track battlefield troop movements</button>
+            <button class="quiz-option">Replace the need for nursing staff</button>
+          </div>
+          <div class="quiz-explanation" hidden>Raw numbers weren't moving decision-makers, so Nightingale visualized the data clearly enough that it finally drove reform.</div>
+        </div>
+
+        <div class="quiz-card" data-question="12" data-tests-id="section-09" data-tests-label="Companies">
+          <p class="quiz-q-text">Which company's internal culture is most associated with OKRs — Objectives and Key Results?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Amazon</button>
+            <button class="quiz-option" data-correct="true">Google</button>
+            <button class="quiz-option">Meta</button>
+            <button class="quiz-option">Apple</button>
+          </div>
+          <div class="quiz-explanation" hidden>Google's planning culture is closely associated with the OKR framework, turning ambitions into measurable checkpoints.</div>
+        </div>
+
+        <div class="quiz-card" data-question="13" data-tests-id="section-09" data-tests-label="Companies">
+          <p class="quiz-q-text">Amazon's leadership principles emphasize which habit alongside tracking operational metrics closely?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Avoiding accountability for specific numbers</button>
+            <button class="quiz-option" data-correct="true">Named ownership of each metric</button>
+            <button class="quiz-option">Reviewing results only once a year</button>
+            <button class="quiz-option">Keeping metrics private from most teams</button>
+          </div>
+          <div class="quiz-explanation" hidden>Amazon's culture pairs metrics with clear ownership — a tracked number with nobody accountable for it rarely improves.</div>
+        </div>
+
+        <div class="quiz-card" data-question="14" data-tests-id="comp-01-success-criteria" data-tests-label="Know Exactly What Success Looks Like">
+          <p class="quiz-q-text">What is the very first fundamental this guide teaches, and why does it come first?</p>
+          <div class="quiz-options">
+            <button class="quiz-option">Communicate constantly, because talking solves everything</button>
+            <button class="quiz-option" data-correct="true">Know exactly what success looks like, because you can't monitor progress toward an undefined destination</button>
+            <button class="quiz-option">Measure with numbers, because data always comes first</button>
+            <button class="quiz-option">Improve after every project, because reflection matters most</button>
+          </div>
+          <div class="quiz-explanation" hidden>Every other fundamental depends on a clear destination existing first — monitoring is meaningless without something to monitor against.</div>
+        </div>
+
+      </div>
+      <div id="quiz-nav">
+        <button id="quiz-prev-btn" class="quiz-nav-btn" disabled>Previous</button>
+        <button id="quiz-next-btn" class="quiz-nav-btn quiz-nav-btn-primary" disabled>Next</button>
+      </div>
+    </div>
+
+    <div id="quiz-complete" class="quiz-complete" hidden>
+      <div class="quiz-complete-score">Score: <span id="quiz-final-score">0 / 15</span></div>
+      <div class="quiz-growth-line" id="quiz-growth-line"></div>
+      <p id="quiz-complete-message"></p>
+      <div id="quiz-review-list" class="quiz-review-list"></div>
+      <div class="quiz-btn-row">
+        <button id="quiz-retake-btn" class="quiz-retake-btn">↺ Retake Quiz</button>
+        <button id="quiz-reset-btn" class="quiz-reset-btn">Reset Progress</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 11 -->
+<section id="section-11" aria-labelledby="s11-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 11</span>
+    <h2 id="s11-heading">Key Takeaway</h2>
+    <div class="summary-banner">
+      <p class="summary-core">Monitoring isn't extra work bolted onto the project — it's the dashboard that tells you whether the real work is actually going anywhere.</p>
+      <div class="summary-principles">
+        <div class="summary-principle"><a class="applies-to-tag" href="#comp-01-success-criteria">Define It or You Can't Track It</a><p>A goal without a measurable finish line can't be monitored — it can only be guessed at.</p></div>
+        <div class="summary-principle"><a class="applies-to-tag" href="#comp-04-measure-numbers">Numbers Beat Feelings, Every Time</a><p>"I think we're okay" hides exactly the drift that a real number would catch.</p></div>
+        <div class="summary-principle"><a class="applies-to-tag" href="#comp-05-find-problems-early">Small and Early Beats Big and Late</a><p>The same problem costs a conversation today or a crisis in a month — the choice is when you look.</p></div>
+      </div>
+      <p class="summary-reflection">None of this requires expensive software or a special title. It requires deciding, starting this week, to actually look at the dashboard on a fixed rhythm — and to treat what you see there as more trustworthy than how the project feels. Every team named in this guide, from a five-person shipyard crew to a company with a hundred thousand employees, is really just running these same seven habits on repeat, at whatever scale their work demands.</p>
+      <div class="summary-cta"><strong>Do this today:</strong> Pick one project you're currently running and write down the four numbers you'll check every week — schedule, budget, quality, risk. That's the whole system started.</div>
+    </div>
+    <div class="section-quote">
+      <svg class="quote-mark" viewBox="0 0 24 24" fill="var(--accent3)" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg>
+      <p class="quote-text">"If you can't describe what you are doing as a process, you don't know what you are doing."</p>
+      <cite class="quote-attribution">— W. Edwards Deming</cite>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 12 -->
+<section id="section-12" aria-labelledby="s12-heading">
+  <div class="section-inner">
+    <span class="section-label">Section 12</span>
+    <h2 id="s12-heading">Disclaimer &amp; Sources</h2>
+    <div class="disclaimer-card">
+      <p>This guide is for educational purposes only. It summarizes widely discussed project management and monitoring practices; it is not official guidance from, and is not endorsed by, Google, Apple, Microsoft, Amazon, or Meta. Company practices described here are based on publicly discussed culture and general industry knowledge, and specific internal processes may differ or have changed. The "monitoring discipline" comparison chart in Section 09 is an illustrative synthesis for teaching purposes, not an official ranking or company-provided data.</p>
+      <ul class="sources-list">
+        <li>Based on established principles in project management and operations research, including the Gantt chart tradition of visual schedule tracking.</li>
+        <li>Deming, W. Edwards. Teachings on statistical quality control and the Plan-Do-Check-Act improvement cycle, developed in Japan from 1950 onward.</li>
+        <li>Ohno, Taiichi. Principles of the Toyota Production System, including the andon visual-management method.</li>
+        <li>Kranz, Eugene F. "Failure Is Not An Option." Simon &amp; Schuster, 2000.</li>
+        <li>Nightingale, Florence. Statistical work on hospital mortality during the Crimean War, including the coxcomb diagram.</li>
+        <li>Based on widely discussed public information regarding OKRs, engineering culture, and operational practices at Google, Apple, Microsoft, Amazon, and Meta.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer class="guide-footer">Built as an interactive learning guide · The 7 Fundamentals of Project Monitoring</footer>
+</main>
+
+<script>
+window.addEventListener('load', function() {
+
+  const GUIDE_ID = 'project-monitoring-fundamentals-v1';
+
+  function saveProgress(partial) {
+    try {
+      const existing = JSON.parse(localStorage.getItem(GUIDE_ID) || '{}');
+      localStorage.setItem(GUIDE_ID, JSON.stringify(Object.assign({}, existing, partial)));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(GUIDE_ID) || 'null'); }
+    catch (e) { return null; }
+  }
+
+  /* ---------- Reading time ---------- */
+  function calcReadTime(el) {
+    const words = (el.innerText || '').trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(words / 250));
+  }
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    const totalMin = calcReadTime(mainEl);
+    const rtEl = document.getElementById('total-read-time');
+    if (rtEl) rtEl.textContent = '⏱ ~' + totalMin + ' min read';
+  }
+  document.querySelectorAll('section[id]').forEach(function(sec) {
+    const timeEl = document.getElementById('time-' + sec.id);
+    if (timeEl) timeEl.textContent = '~' + calcReadTime(sec) + 'm';
+  });
+
+  /* ---------- Sidebar open/close ---------- */
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sb-overlay').classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sb-overlay').classList.remove('visible');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('sb-close').addEventListener('click', closeSidebar);
+  document.getElementById('sb-overlay').addEventListener('click', closeSidebar);
+  document.getElementById('menu-btn').addEventListener('click', openSidebar);
+
+  document.getElementById('sb-nav').addEventListener('click', function(e) {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    if (href && href[0] === '#') {
+      e.preventDefault();
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        const offset = 64;
+        const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+      if (window.innerWidth <= 860) closeSidebar();
+    }
+  });
+
+  /* ---------- Shared offset-scroll helper ---------- */
+  function scrollToAnchor(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (target.classList.contains('tactic-card') && !target.classList.contains('open')) {
+      target.classList.add('open');
+      target.setAttribute('aria-expanded', 'true');
+    }
+    const offset = 64;
+    const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+    window.scrollTo({ top, behavior: 'smooth' });
+    target.classList.add('anchor-pulse');
+    setTimeout(function() { target.classList.remove('anchor-pulse'); }, 1200);
+  }
+  document.body.addEventListener('click', function(e) {
+    const link = e.target.closest('a.applies-to-tag[href^="#"]');
+    if (!link) return;
+    e.preventDefault();
+    scrollToAnchor(link.getAttribute('href').slice(1));
+  });
+
+  /* ---------- Progress bar / pill / sidebar bar ---------- */
+  const CIRCUMFERENCE = 2 * Math.PI * 15.9;
+  function updateProgress() {
+    const scrolled = window.scrollY;
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = total > 0 ? Math.round((scrolled / total) * 100) : 0;
+    const frac = total > 0 ? scrolled / total : 0;
+
+    document.getElementById('reading-bar-fill').style.width = pct + '%';
+    document.getElementById('sb-progress-fill').style.width = pct + '%';
+    document.getElementById('sb-progress-pct').textContent = pct + '%';
+    document.getElementById('pill-pct').textContent = pct + '%';
+    const ring = document.getElementById('ring-fill-circle');
+    ring.style.strokeDasharray = CIRCUMFERENCE;
+    ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - frac);
+    document.getElementById('reading-pill').classList.toggle('visible', scrolled > 80);
+    document.getElementById('back-to-top').classList.toggle('visible', scrolled > 400);
+  }
+  window.addEventListener('scroll', updateProgress);
+  updateProgress();
+
+  document.getElementById('back-to-top').addEventListener('click', function() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ---------- Scroll spy ---------- */
+  const sectionTitles = {
+    'section-01': 'Why This Matters', 'section-02': 'What Is It', 'section-03': 'Core Framework',
+    'section-04': 'Deep Mechanics', 'section-05': 'How to Apply Daily', 'section-06': 'Benefits & Consequences',
+    'section-07': "Dos & Don'ts", 'section-08': 'Famous Individuals', 'section-09': 'Companies',
+    'section-10': 'The Quiz', 'section-11': 'Key Takeaway', 'section-12': 'Disclaimer & Sources'
+  };
+  let currentSection = 'Introduction';
+  const scrollSpy = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        document.querySelectorAll('.sb-link').forEach(function(a) {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+        });
+        if (sectionTitles[id]) {
+          document.getElementById('topbar-title').textContent = sectionTitles[id];
+          currentSection = sectionTitles[id];
+          document.getElementById('pill-section').textContent = currentSection;
+        }
+        saveProgress({ furthestSection: id });
+      }
+    });
+  }, { rootMargin: '-15% 0px -60% 0px' });
+  document.querySelectorAll('section[id]').forEach(function(s) { scrollSpy.observe(s); });
+
+  /* ---------- Tactic card accordion ---------- */
+  function toggleTacticCard(card) {
+    const isOpen = card.classList.toggle('open');
+    card.setAttribute('aria-expanded', isOpen);
+  }
+  document.querySelectorAll('.tactic-card').forEach(function(card) {
+    card.addEventListener('click', function() { toggleTacticCard(card); });
+    card.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTacticCard(card); }
+    });
+  });
+
+  /* ---------- Story card toggles ---------- */
+  document.querySelectorAll('.story-toggle').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const full = btn.nextElementSibling;
+      const isOpen = full.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen);
+      btn.textContent = isOpen ? '↑ Collapse' : 'Read their story →';
+    });
+  });
+
+  /* ---------- Search ---------- */
+  const searchIndex = [
+    { id: 'section-01', label: 'Section 01 — Why This Matters', keywords: 'urgency cost dashboard car' },
+    { id: 'section-02', label: 'Section 02 — What Is Project Monitoring', keywords: 'definition cake analogy misconception' },
+    { id: 'comp-01-success-criteria', label: 'Know Exactly What Success Looks Like', keywords: 'okr goal definition success destination' },
+    { id: 'comp-02-break-down', label: 'Break Big Projects Into Small Pieces', keywords: 'phase task wbs breakdown' },
+    { id: 'comp-03-track-frequently', label: 'Track Progress Frequently', keywords: 'daily weekly standup rhythm' },
+    { id: 'comp-04-measure-numbers', label: 'Measure With Numbers', keywords: 'metrics schedule budget quality risk variance' },
+    { id: 'comp-05-find-problems-early', label: 'Find Problems Early', keywords: 'blocker root cause cascade supplier delay' },
+    { id: 'comp-06-communicate', label: 'Communicate Constantly', keywords: 'status update stakeholders' },
+    { id: 'comp-07-improve-after', label: 'Improve After Every Project', keywords: 'lessons learned retro retrospective' },
+    { id: 'section-04', label: 'Section 04 — Deep Mechanics', keywords: 'plan execute measure compare fix cycle loop' },
+    { id: 'section-05', label: 'Section 05 — How to Apply Daily', keywords: 'action steps checklist practical' },
+    { id: 'section-06', label: 'Section 06 — Benefits & Consequences', keywords: 'outcomes trust crisis' },
+    { id: 'section-07', label: "Section 07 — Dos & Don'ts", keywords: 'behaviors avoid' },
+    { id: 'section-08', label: 'Section 08 — Famous Individuals', keywords: 'gantt deming ohno kranz nightingale' },
+    { id: 'section-09', label: 'Section 09 — Companies', keywords: 'google apple microsoft amazon meta' },
+    { id: 'section-10', label: 'Section 10 — Quiz', keywords: 'test questions score' },
+    { id: 'section-11', label: 'Section 11 — Key Takeaway', keywords: 'summary remember principles' },
+    { id: 'section-12', label: 'Section 12 — Disclaimer & Sources', keywords: 'references citations' }
+  ];
+  const searchInput = document.getElementById('search-input');
+  const searchResults = document.getElementById('search-results');
+  let activeResultIndex = -1;
+  let currentResults = [];
+
+  function renderResults(matches) {
+    currentResults = matches;
+    activeResultIndex = -1;
+    if (!matches.length) { searchResults.classList.remove('visible'); searchResults.innerHTML = ''; return; }
+    searchResults.innerHTML = matches.slice(0, 8).map(function(m, i) {
+      return '<div class="search-result" data-id="' + m.id + '" data-idx="' + i + '">' + m.label + '</div>';
+    }).join('');
+    searchResults.classList.add('visible');
+  }
+  searchInput.addEventListener('input', function() {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!q) { renderResults([]); return; }
+    const matches = searchIndex.filter(function(item) {
+      return item.label.toLowerCase().indexOf(q) !== -1 || item.keywords.toLowerCase().indexOf(q) !== -1;
+    });
+    renderResults(matches);
+  });
+  searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeResultIndex = Math.min(activeResultIndex + 1, currentResults.length - 1); updateActiveResult(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeResultIndex = Math.max(activeResultIndex - 1, 0); updateActiveResult(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const pick = currentResults[activeResultIndex >= 0 ? activeResultIndex : 0];
+      if (pick) { scrollToAnchor(pick.id); searchResults.classList.remove('visible'); searchInput.value = ''; }
+    } else if (e.key === 'Escape') { searchInput.value = ''; renderResults([]); }
+  });
+  function updateActiveResult() {
+    document.querySelectorAll('.search-result').forEach(function(el, i) {
+      el.classList.toggle('active-result', i === activeResultIndex);
+    });
+  }
+  searchResults.addEventListener('click', function(e) {
+    const item = e.target.closest('.search-result');
+    if (!item) return;
+    scrollToAnchor(item.getAttribute('data-id'));
+    searchResults.classList.remove('visible');
+    searchInput.value = '';
+  });
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#search-wrap')) searchResults.classList.remove('visible');
+  });
+
+  /* ---------- Listen Aloud ---------- */
+  (function() {
+    const btn = document.getElementById('listen-toggle');
+    if (!btn) return;
+    if (!('speechSynthesis' in window)) { btn.style.display = 'none'; return; }
+    const sections = Array.from(document.querySelectorAll('section[id]'));
+    let queue = [], queueIndex = 0, speaking = false;
+    function findCurrentSectionIndex() {
+      let idx = 0;
+      sections.forEach(function(sec, i) { if (sec.getBoundingClientRect().top <= 120) idx = i; });
+      return idx;
+    }
+    function speakNext() {
+      if (queueIndex >= queue.length) { stop(); return; }
+      const utter = new SpeechSynthesisUtterance(queue[queueIndex].innerText || '');
+      utter.rate = 1;
+      utter.onend = function() { if (!speaking) return; queueIndex++; speakNext(); };
+      speechSynthesis.speak(utter);
+    }
+    function start() {
+      speaking = true; btn.classList.add('speaking');
+      btn.querySelector('.listen-icon').textContent = '⏸';
+      btn.setAttribute('aria-pressed', 'true');
+      queue = sections.slice(findCurrentSectionIndex()); queueIndex = 0; speakNext();
+    }
+    function stop() {
+      speaking = false; speechSynthesis.cancel();
+      btn.classList.remove('speaking'); btn.querySelector('.listen-icon').textContent = '🔊';
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    btn.addEventListener('click', function() { speaking ? stop() : start(); });
+    document.body.addEventListener('click', function(e) { if (speaking && e.target.closest('a[href^="#"]')) stop(); });
+  })();
+
+  document.getElementById('print-pdf-btn').addEventListener('click', function() { window.print(); });
+
+  /* ============ QUIZ ENGINE ============ */
+  const quizCards = Array.from(document.querySelectorAll('.quiz-card'));
+  let quizCurrent = 0;
+  let answered = new Array(15).fill(null);
+  let selectedIndexes = new Array(15).fill(null);
+  let missed = new Array(15).fill(null);
+
+  const prevBtn = document.getElementById('quiz-prev-btn');
+  const nextBtn = document.getElementById('quiz-next-btn');
+  const currentNumEl = document.getElementById('quiz-current-num');
+  const scoreEl = document.getElementById('quiz-score');
+
+  function currentScore() { return answered.filter(function(a) { return a === 'correct'; }).length; }
+
+  function renderQuizCard(i) {
+    quizCards.forEach(function(c, idx) { c.hidden = idx !== i; });
+    currentNumEl.textContent = i + 1;
+    prevBtn.disabled = i === 0;
+    const card = quizCards[i];
+    const opts = card.querySelectorAll('.quiz-option');
+    if (answered[i]) {
+      opts.forEach(function(o) {
+        o.disabled = true;
+        if (o.dataset.correct === 'true') o.classList.add('correct');
+        else if (o === opts[selectedIndexes[i]]) o.classList.add('wrong');
+      });
+      nextBtn.disabled = false;
+    } else {
+      opts.forEach(function(o) { o.disabled = false; o.classList.remove('correct', 'wrong', 'selected'); });
+      nextBtn.disabled = true;
+    }
+    nextBtn.textContent = i === 14 ? 'Finish' : 'Next';
+    scoreEl.textContent = currentScore();
+  }
+
+  function selectQuizOption(card, optBtn) {
+    const idx = quizCards.indexOf(card);
+    const opts = Array.from(card.querySelectorAll('.quiz-option'));
+    const optIndex = opts.indexOf(optBtn);
+    const isCorrect = optBtn.dataset.correct === 'true';
+    opts.forEach(function(o) { o.disabled = true; });
+    if (isCorrect) { optBtn.classList.add('correct'); answered[idx] = 'correct'; }
+    else {
+      optBtn.classList.add('wrong');
+      opts.forEach(function(o) { if (o.dataset.correct === 'true') o.classList.add('correct'); });
+      answered[idx] = 'wrong';
+      missed[idx] = { id: card.dataset.testsId, label: card.dataset.testsLabel };
+    }
+    selectedIndexes[idx] = optIndex;
+    scoreEl.textContent = currentScore();
+    nextBtn.disabled = false;
+    saveProgress({ answered: answered, selectedIndexes: selectedIndexes, missed: missed, quizCurrent: quizCurrent });
+  }
+
+  document.getElementById('quiz-card-viewport').addEventListener('click', function(e) {
+    const optBtn = e.target.closest('.quiz-option');
+    if (!optBtn || optBtn.disabled) return;
+    selectQuizOption(optBtn.closest('.quiz-card'), optBtn);
+  });
+  prevBtn.addEventListener('click', function() { if (quizCurrent > 0) { quizCurrent--; renderQuizCard(quizCurrent); } });
+  nextBtn.addEventListener('click', function() {
+    if (quizCurrent === 14) {
+      document.getElementById('quiz-stepper').hidden = true;
+      showQuizComplete(currentScore());
+      return;
+    }
+    quizCurrent++; renderQuizCard(quizCurrent);
+  });
+
+  function showQuizComplete(correct) {
+    document.getElementById('quiz-final-score').textContent = correct + ' / 15';
+    const msgEl = document.getElementById('quiz-complete-message');
+    const listEl = document.getElementById('quiz-review-list');
+    const growthEl = document.getElementById('quiz-growth-line');
+    listEl.innerHTML = '';
+
+    const saved = loadProgress();
+    if (saved && typeof saved.pretestScore === 'number') {
+      let afterScore = 0;
+      for (let i = 0; i < 3; i++) if (answered[i] === 'correct') afterScore++;
+      if (saved.pretestScore === afterScore) {
+        growthEl.textContent = 'Questions 1–3: held steady at ' + afterScore + '/3 (before and after)';
+      } else {
+        growthEl.textContent = 'Questions 1–3: ' + saved.pretestScore + '/3 before → ' + afterScore + '/3 after';
+      }
+    } else {
+      growthEl.textContent = '';
+    }
+
+    if (correct === 15) {
+      msgEl.textContent = "Perfect score — you've got this one down.";
+    } else {
+      msgEl.textContent = "Here's what to revisit:";
+      missed.forEach(function(m, i) {
+        if (!m) return;
+        const card = quizCards[i];
+        const explanationText = card.querySelector('.quiz-explanation').textContent;
+        const item = document.createElement('div');
+        item.className = 'quiz-review-item';
+        const a = document.createElement('a');
+        a.className = 'quiz-review-link';
+        a.href = '#' + m.id;
+        a.textContent = 'Q' + (i + 1) + ' — Review: ' + m.label + ' →';
+        const exp = document.createElement('p');
+        exp.className = 'quiz-review-explanation';
+        exp.textContent = explanationText;
+        item.appendChild(a); item.appendChild(exp);
+        listEl.appendChild(item);
+      });
+    }
+    document.getElementById('quiz-complete').hidden = false;
+    saveProgress({ finalScore: correct, answered: answered, missed: missed });
+  }
+
+  document.getElementById('quiz-review-list').addEventListener('click', function(e) {
+    const link = e.target.closest('a.quiz-review-link');
+    if (!link) return;
+    e.preventDefault();
+    scrollToAnchor(link.getAttribute('href').slice(1));
+  });
+
+  function resetQuizState() {
+    quizCurrent = 0;
+    answered = new Array(15).fill(null);
+    selectedIndexes = new Array(15).fill(null);
+    missed = new Array(15).fill(null);
+    quizCards.forEach(function(card) {
+      card.querySelectorAll('.quiz-option').forEach(function(opt) {
+        opt.classList.remove('selected', 'correct', 'wrong');
+        opt.disabled = false;
+      });
+    });
+    scoreEl.textContent = '0';
+    document.getElementById('quiz-complete').hidden = true;
+    document.getElementById('quiz-stepper').hidden = false;
+    renderQuizCard(0);
+  }
+  document.getElementById('quiz-retake-btn').addEventListener('click', function() {
+    resetQuizState();
+    scrollToAnchor('section-10');
+  });
+  document.getElementById('quiz-reset-btn').addEventListener('click', function() {
+    try { localStorage.removeItem(GUIDE_ID); } catch (e) {}
+    resetQuizState();
+    document.getElementById('pretest-viewport').innerHTML = '';
+    renderPretest();
+  });
+
+  renderQuizCard(0);
+
+  /* ============ PRE-TEST (first 3 questions) ============ */
+  function renderPretest() {
+    const saved = loadProgress();
+    if (saved && typeof saved.pretestScore === 'number') {
+      document.getElementById('pretest-card').innerHTML =
+        '<h3 style="margin-bottom:6px;">Quick Gut-Check</h3><p class="pretest-note">You already completed this baseline — scored ' + saved.pretestScore + '/3. See your growth in the Quiz Complete summary at the end.</p>';
+      return;
+    }
+    const viewport = document.getElementById('pretest-viewport');
+    let ptIndex = 0;
+    let ptScore = 0;
+
+    function renderPtCard() {
+      const src = quizCards[ptIndex];
+      const qText = src.querySelector('.quiz-q-text').textContent;
+      const opts = Array.from(src.querySelectorAll('.quiz-option'));
+      const wrap = document.createElement('div');
+      wrap.className = 'quiz-card';
+      const p = document.createElement('p');
+      p.className = 'quiz-q-text';
+      p.textContent = (ptIndex + 1) + '. ' + qText;
+      const optsWrap = document.createElement('div');
+      optsWrap.className = 'quiz-options';
+      opts.forEach(function(o) {
+        const b = document.createElement('button');
+        b.className = 'quiz-option';
+        b.textContent = o.textContent;
+        if (o.dataset.correct === 'true') b.dataset.correct = 'true';
+        optsWrap.appendChild(b);
+      });
+      wrap.appendChild(p); wrap.appendChild(optsWrap);
+      viewport.innerHTML = '';
+      viewport.appendChild(wrap);
+
+      optsWrap.addEventListener('click', function(e) {
+        const btn = e.target.closest('.quiz-option');
+        if (!btn || btn.disabled) return;
+        const opts2 = Array.from(optsWrap.querySelectorAll('.quiz-option'));
+        opts2.forEach(function(o) { o.disabled = true; });
+        if (btn.dataset.correct === 'true') { btn.classList.add('correct'); ptScore++; }
+        else {
+          btn.classList.add('wrong');
+          opts2.forEach(function(o) { if (o.dataset.correct === 'true') o.classList.add('correct'); });
+        }
+        setTimeout(function() {
+          ptIndex++;
+          if (ptIndex < 3) { renderPtCard(); }
+          else {
+            saveProgress({ pretestScore: ptScore });
+            viewport.innerHTML = '<p style="color:var(--text-muted); font-size:.9rem;">Baseline recorded: ' + ptScore + '/3. Keep reading — you\'ll see these same 3 questions again in the full quiz.</p>';
+          }
+        }, 700);
+      }, { once: false });
+    }
+    renderPtCard();
+  }
+  renderPretest();
+
+  /* ============ RESTORE PROGRESS ============ */
+  (function restore() {
+    const saved = loadProgress();
+    if (!saved) return;
+    if (Array.isArray(saved.answered)) {
+      answered = saved.answered;
+      selectedIndexes = saved.selectedIndexes || selectedIndexes;
+      missed = saved.missed || missed;
+      quizCards.forEach(function(card, idx) {
+        if (answered[idx]) {
+          const opts = Array.from(card.querySelectorAll('.quiz-option'));
+          opts.forEach(function(o) { o.disabled = true; });
+          const sel = selectedIndexes[idx];
+          opts.forEach(function(o) {
+            if (o.dataset.correct === 'true') o.classList.add('correct');
+            else if (sel !== null && o === opts[sel] && answered[idx] === 'wrong') o.classList.add('wrong');
+          });
+        }
+      });
+      renderQuizCard(0);
+    }
+  })();
+
+  /* ============ CHARTS ============ */
+  const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const accent2Color = getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim();
+  const accent3Color = getComputedStyle(document.documentElement).getPropertyValue('--accent3').trim();
+  const greenColor = getComputedStyle(document.documentElement).getPropertyValue('--green').trim();
+  Chart.defaults.color = '#9aa1b1';
+  Chart.defaults.font.family = "'Inter', sans-serif";
+
+  const ctx1 = document.getElementById('chart-planned-actual');
+  if (ctx1) {
+    new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels: ['Schedule', 'Budget', 'Quality', 'Risk'],
+        datasets: [
+          { label: 'Planned', data: [65, 100, 100, 100], backgroundColor: 'rgba(2,132,199,0.7)' },
+          { label: 'Actual', data: [58, 88, 92, 74], backgroundColor: 'rgba(217,119,6,0.8)' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: {
+          y: { beginAtZero: true, max: 110, ticks: { font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  const ctx2 = document.getElementById('chart-company-scores');
+  if (ctx2) {
+    new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ['Google', 'Apple', 'Microsoft', 'Amazon', 'Meta'],
+        datasets: [{
+          label: 'Metrics-Driven Culture (illustrative)',
+          data: [88, 76, 82, 95, 84],
+          backgroundColor: ['rgba(2,132,199,0.8)','rgba(139,92,246,0.8)','rgba(217,119,6,0.8)','rgba(15,118,110,0.8)','rgba(2,132,199,0.55)']
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, max: 100, ticks: { font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          y: { ticks: { font: { size: 12 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+});
+</script>
+</body>
+</html>
